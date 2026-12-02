@@ -146,5 +146,14 @@ GPIO ├─ DIR               GND ├─ Logic GND (Pi Pin 6)
 ![HMI Front Panel PCB Layout](images/pcb_hmi_panel_layout.jpg)
 
 ### Physical Assembled Hardware
-![Assembled Carrier Board Top View](images/hardware_carrier_board_top.jpg)
-![Assembled HMI OLED Panel](images/hardware_hmi_oled_test_mode.jpg)
+| Full Scanner Assembly | Z-Axis Tower & Turntable Wiring |
+| :---: | :---: |
+| <img src="images/hardware_scanner_overview.jpg" alt="Full Scanner Assembly" width="360"> | <img src="images/hardware_z_axis_turntable.jpg" alt="Z-Axis Tower & Turntable Wiring" width="360"> |
+
+| Carrier Board Top View | Carrier Board Wired Harness |
+| :---: | :---: |
+| <img src="images/hardware_carrier_board_top.jpg" alt="Assembled Carrier Board Top View" width="360"> | <img src="images/hardware_carrier_wired.jpg" alt="Assembled Carrier Board Wired" width="360"> |
+
+| HMI Panel (`TEST MODE`) | HMI Panel (`NET` Info) |
+| :---: | :---: |
+| <img src="images/hardware_hmi_oled_test_mode.jpg" alt="Assembled HMI OLED Panel Test Mode" width="360"> | <img src="images/hardware_hmi_oled_net.jpg" alt="Assembled HMI OLED Panel Network Screen" width="360"> |

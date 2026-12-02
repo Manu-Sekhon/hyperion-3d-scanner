@@ -27,6 +27,22 @@ graph TD
 
 ---
 
+## Hardware Build & OLED Interface Gallery
+
+| Full Scanner Assembly | Z-Axis Tower, VL53L0X & Turntable |
+| :---: | :---: |
+| <img src="docs/images/hardware_scanner_overview.jpg" alt="Assembled Hyperion 3D Scanner" width="360"> | <img src="docs/images/hardware_z_axis_turntable.jpg" alt="Z-axis lead screw, VL53L0X sensor, and turntable" width="360"> |
+
+| `FAST` Preset (`64pt · 2.0mm`) | `STANDARD` Preset (`160pt · 1.0mm`) | `HIGH_RES` Preset (`320pt · 0.5mm`) |
+| :---: | :---: | :---: |
+| <img src="docs/images/hardware_hmi_oled_fast.jpg" alt="OLED FAST preset" width="240"> | <img src="docs/images/hardware_hmi_oled_standard.jpg" alt="OLED STANDARD preset" width="240"> | <img src="docs/images/hardware_hmi_oled_highres.jpg" alt="OLED HIGH_RES preset" width="240"> |
+
+| `NET` (AP & IP Info) | `TEST MODE` (7 Diagnostics) | `POWER OFF` (Park Z & Halt) |
+| :---: | :---: | :---: |
+| <img src="docs/images/hardware_hmi_oled_net.jpg" alt="OLED network info screen" width="240"> | <img src="docs/images/hardware_hmi_oled_test_mode.jpg" alt="OLED test mode screen" width="240"> | <img src="docs/images/hardware_hmi_oled_power_off.jpg" alt="OLED power off screen" width="240"> |
+
+---
+
 ## Hardware & Wiring Diagram
 
 | Component | Specification | Interface / BCM GPIO |
