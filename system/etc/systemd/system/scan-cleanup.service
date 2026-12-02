@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete Hyperion scans older than 10 days
+[Service]
+Type=oneshot
+Environment=RETENTION_DAYS=10
+ExecStart=/usr/bin/python3 /opt/scanner_project/deploy/cleanup_scans.py

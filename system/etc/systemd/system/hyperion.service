@@ -1,0 +1,41 @@
+[Unit]
+Description=Hyperion 3D Cylindrical Laser Scanner Service
+After=network.target systemd-modules-load.service time-sync.target
+Wants=network.target
+OnFailure=hyperion-failure-dump@%n.service
+
+[Service]
+Type=simple
+User=hyperion
+Group=hyperion
+SupplementaryGroups=i2c gpio spi
+WorkingDirectory=/opt/hyperion
+Environment="PYTHONUNBUFFERED=1"
+Environment="PATH=/opt/hyperion/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+Environment="CAL_FILE=/var/lib/hyperion/calibration.json"
+
+# Systemd managed state, runtime & logs directories
+StateDirectory=hyperion
+StateDirectoryMode=0775
+LogsDirectory=hyperion
+RuntimeDirectory=hyperion
+ReadWritePaths=/var/lib/hyperion /var/lib/hyperion/scans /opt/hyperion/scans /var/log/hyperion
+
+ExecStartPre=+/bin/mkdir -p /var/lib/hyperion/scans
+ExecStartPre=+/bin/chown -R hyperion:hyperion /var/lib/hyperion
+
+# Security & Capability Hardening
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_SYS_TIME CAP_SYS_BOOT
+ProtectSystem=full
+ProtectHome=read-only
+PrivateDevices=no
+
+ExecStart=/opt/hyperion/venv/bin/python3 /opt/hyperion/main.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target
+Alias=scanner.service

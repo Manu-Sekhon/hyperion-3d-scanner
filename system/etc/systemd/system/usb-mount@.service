@@ -1,0 +1,10 @@
+[Unit]
+Description=Automated USB Drive Mount Service for %I
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'mkdir -p "/media/%I" && (mount -t vfat -o uid=hyperion,gid=hyperion,umask=0022 "/dev/%I" "/media/%I" || mount -t exfat -o uid=hyperion,gid=hyperion,umask=0022 "/dev/%I" "/media/%I" || mount -t ntfs-3g -o uid=hyperion,gid=hyperion,umask=0022 "/dev/%I" "/media/%I" || mount "/dev/%I" "/media/%I")'
+ExecStop=/bin/sh -c '/bin/umount -l "/media/%I" 2>/dev/null || true; /bin/rmdir "/media/%I" 2>/dev/null || true'

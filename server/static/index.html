@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#161b17">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hyperion 3D</title>
+<style>
+:root {
+  --bg: #161b17;
+  --panel: #212922;
+  --panel-alt: #1b221c;
+  --line: #38423a;
+  --ink: #ece6d6;
+  --dim: #93a198;
+  --acc: #C5A07C;
+  --acc-bg: #2c3426;
+  --acc-ink: #161b17;
+  --ok: #2E7D32;
+  --busy: #e2b93a;
+  --danger: #d9604f;
+  --r: 6px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; overflow: hidden; }
+button, .btn, select, input { font: inherit; color: var(--ink); touch-action: manipulation; }
+button, .btn {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 7px 10px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: border-color .15s, background .15s;
+}
+button:hover, .btn:hover { border-color: var(--dim); }
+button:disabled { opacity: .45; cursor: default; }
+button.sel, .btn.sel { border-color: var(--acc); background: var(--acc-bg); color: var(--ink); font-weight: 600; }
+.go, #start.go {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(205, 189, 150, 0.5), 0 0 4px var(--acc);
+  transition: all .15s ease-in-out;
+}
+.go:hover:not(:disabled), #start.go:hover:not(:disabled) {
+  filter: brightness(1.1);
+  border-color: var(--acc);
+  box-shadow: 0 0 20px rgba(205, 189, 150, 0.75), 0 0 6px var(--acc);
+}
+#start.go:disabled {
+  box-shadow: none;
+  opacity: .45;
+}
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.busy-click { pointer-events: none; filter: brightness(0.9); }
+
+/* ---------- App Grid Layout (Desktop Default) ---------- */
+body {
+  display: grid;
+  grid-template-columns: 390px minmax(0, 1fr);
+  grid-template-rows: 46px minmax(0, 1fr);
+}
+header {
+  grid-column: 1 / -1;
+  background: var(--panel-alt);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+h1 { font-size: 17px; margin: 0; font-weight: 700; white-space: nowrap; letter-spacing: .2px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+.dot.on { background: var(--ok); }
+.dot.busy { background: var(--busy); box-shadow: 0 0 8px var(--busy); }
+.sp { flex: 1; }
+.note { color: var(--dim); font-size: 12px; line-height: 1.4; }
+#state {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+#msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Left Sidebar / Control Sheet ---------- */
+aside {
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+#dock {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-alt);
+}
+.row { display: flex; gap: 6px; }
+.row > * { flex: 1; min-width: 0; }
+.row > .go { flex: 1.6; }
+.row + .row { margin-top: 6px; }
+.bar { height: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .3s; }
+
+/* Telemetry Table in Dock */
+.mini {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.mini div {
+  text-align: center;
+  padding: 5px 4px;
+  border-right: 1px solid var(--line);
+}
+.mini div:last-child { border-right: 0; }
+.mini b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.mini span { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .3px; }
+
+/* Clear Navigation Tabs */
+#tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--panel-alt);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+#tabs button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  color: var(--dim);
+  padding: 7px 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#tabs button:hover { color: var(--ink); background: var(--panel); }
+#tabs button.sel {
+  background: var(--acc-bg);
+  border-color: var(--acc);
+  color: var(--ink);
+}
+
+/* Scrollable Tab Panes */
+#panes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#panes section {
+  background: var(--panel-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+}
+h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin: 0 0 10px;
+  color: var(--acc);
+  font-weight: 700;
+}
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg button { flex-direction: column; padding: 8px 6px; }
+.seg small { display: block; color: var(--dim); font-size: 11px; font-weight: 400; }
+
+label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ink);
+  font-size: 13px;
+  gap: 10px;
+}
+input[type=range] { flex: 1; accent-color: var(--acc); min-width: 90px; }
+select, input[type=number], input[type=text] {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 5px 7px;
+}
+
+/* ---------- Clean Responsive Data Tables ---------- */
+.tbl-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  margin: 8px 0;
+}
+table.ui-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+table.ui-tbl th, table.ui-tbl td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+table.ui-tbl th {
+  background: var(--panel-alt);
+  color: var(--dim);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  white-space: nowrap;
+}
+table.ui-tbl tr:last-child td { border-bottom: 0; }
+table.ui-tbl td.num { text-align: right; white-space: nowrap; }
+table.ui-tbl td.act { text-align: right; white-space: nowrap; }
+.tbl-actions { display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.tbl-actions button, .tbl-actions .btn { padding: 4px 8px; font-size: 11.5px; min-height: 28px; }
+.exp { font-size: 11.5px; color: var(--ok); white-space: nowrap; }
+.exp.low { color: var(--danger); }
+
+/* ---------- Main 3D Viewport & Unified Top Bar ---------- */
+main {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+#vbar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel-alt);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+#modes {
+  display: flex;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#modes::-webkit-scrollbar { display: none; }
+#modes button {
+  padding: 5px 11px;
+  font-size: 12.5px;
+  min-height: 32px;
+  white-space: nowrap;
+}
+#vbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#size {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 22;
+  background: rgba(22, 27, 23, 0.9);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 5px 10px;
+  font-size: 12.5px;
+  pointer-events: none;
+  white-space: nowrap;
+  color: var(--dim);
+}
+#size b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#toolbtn {
+  padding: 5px 12px;
+  min-height: 32px;
+  font-weight: 600;
+  background: var(--panel);
+  white-space: nowrap;
+}
+#toolbtn.sel { border-color: var(--acc); background: var(--acc-bg); }
+
+/* Unified Dropdown Menu for Camera Views & Tools */
+#tools {
+  display: none;
+  position: absolute;
+  right: 10px;
+  top: 48px;
+  z-index: 100;
+  width: min(300px, calc(100vw - 20px));
+  max-height: calc(100% - 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-direction: column;
+  gap: 10px;
+  background: #1b221cf7;
+  backdrop-filter: blur(8px);
+  padding: 12px;
+  border: 1px solid var(--acc);
+  border-radius: 8px;
+  box-shadow: 0 14px 36px rgba(0,0,0,.65);
+}
+#tools.open { display: flex; }
+.menu-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.menu-sec:last-child { border-bottom: 0; padding-bottom: 0; }
+.menu-title {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--dim);
+  font-weight: 700;
+}
+#views { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+#views button { padding: 6px 4px; font-size: 12px; min-height: 32px; }
+
+/* Canvas Container */
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+#view { position: absolute; inset: 0; }
+#view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#plots {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--bg);
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+}
+#plots .pl { flex: 1; min-width: 0; position: relative; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+#plots canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  color: var(--dim);
+  pointer-events: none;
+  text-align: center;
+  padding: 20px;
+  font-size: 13px;
+}
+#errbar {
+  display: none;
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 46px;
+  z-index: 25;
+  background: #3a2420;
+  border: 1px solid var(--danger);
+  border-radius: var(--r);
+  padding: 7px 11px;
+  font-size: 12.5px;
+}
+#conn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 10px;
+  z-index: 26;
+  background: #3a3420;
+  border: 1px solid var(--busy);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#dbg {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 20;
+  max-width: min(500px, calc(100% - 20px));
+  max-height: 45%;
+  overflow: auto;
+  background: #161b17f2;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  font: 11.5px/1.4 ui-monospace, Consolas, monospace;
+  color: var(--dim);
+  display: none;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Modals, Toasts & Present Mode */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--panel-alt);
+  border: 1px solid var(--acc);
+  padding: 8px 14px;
+  border-radius: var(--r);
+  display: none;
+  z-index: 900;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+#modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.68);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+#modal .mbox {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  max-width: 380px;
+  width: 100%;
+}
+#modal p { margin: 8px 0 16px; color: var(--dim); }
+#modal button { min-height: 42px; }
+
+#exitp { display: none; position: fixed; top: 14px; right: 14px; z-index: 950; }
+.pres #exitp { display: inline-flex; }
+.pres aside, .pres header, .pres #vbar, .pres #tools, .pres #empty, .pres #dbg, .pres #plots, .pres #size { display: none !important; }
+.pres { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+
+/* ---------- Responsive Mobile Layout (<= 860px) ---------- */
+@media (max-width: 860px) {
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(200px, 40dvh) minmax(0, 1fr);
+    height: 100dvh;
+  }
+  header {
+    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+    min-height: 42px;
+  }
+  #msg { display: none; }
+  main {
+    order: 1;
+    border-bottom: 1px solid var(--line);
+  }
+  aside {
+    order: 2;
+    border-right: 0;
+  }
+  #vbar { padding: 5px 8px; gap: 6px; }
+  #modes button { padding: 5px 8px; font-size: 11.5px; min-height: 30px; }
+  #toolbtn { padding: 5px 9px; font-size: 12px; min-height: 30px; }
+  #tools {
+    top: 42px;
+    right: 6px;
+    max-height: calc(100dvh - 110px);
+    position: fixed;
+  }
+  #plots { flex-direction: column; padding: 6px; gap: 6px; }
+  #dock { padding: 8px 10px 7px; }
+  #dock > .row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #dock > .row button {
+    padding: 7px 4px;
+    font-size: 12px;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+  .mini { margin-top: 6px; }
+  .mini div { padding: 3px 2px; }
+  .mini b { font-size: 13.5px; }
+  .mini span { font-size: 9.5px; }
+  #tabs { padding: 5px 8px; gap: 4px; }
+  #tabs button { min-height: 36px; font-size: 12.5px; padding: 5px 2px; }
+  #panes { padding: 10px 10px calc(20px + env(safe-area-inset-bottom)); gap: 10px; }
+  #panes section { padding: 10px; }
+  button, .btn { min-height: 38px; }
+  .tbl-actions button, .tbl-actions .btn { min-height: 30px; padding: 4px 7px; }
+  #modal { align-items: flex-end; padding: 10px; }
+  #modal .mbox { max-width: none; border-radius: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">{"imports":{"three":"/static/vendor/three.module.js"}}</script>
+<script>
+window.__errs=[];
+function __render(){var b=document.getElementById('errbar');if(b&&window.__errs.length){b.style.display='block';b.textContent='Problem: '+window.__errs[window.__errs.length-1]+' (open More > Troubleshooting for details)'}}
+function __show(m){m=String(m);if(window.__errs.indexOf(m)<0)window.__errs.push(m);if(window.__log)window.__log('ERROR',m);__render()}
+addEventListener('error',function(e){__show((e.message||'script error')+(e.filename?' ['+e.filename.split('/').slice(-2).join('/')+']':''))});
+addEventListener('unhandledrejection',function(e){__show((e.reason&&e.reason.message)||e.reason)});
+document.addEventListener('DOMContentLoaded',__render);
+</script>
+</head>
+<body>
+<header>
+  <h1>Hyperion 3D</h1>
+  <span class="dot" id="dot"></span>
+  <span id="state" class="note">connecting…</span>
+  <span id="msg" class="note"></span>
+  <span class="sp"></span>
+</header>
+
+<aside>
+  <div id="dock">
+    <div class="row">
+      <button class="go" id="start">Start scan</button>
+      <button id="pause">Pause</button>
+      <button id="stop">Stop</button>
+      <button id="home">Home Z</button>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="mini">
+      <div><b id="pts">0</b><span>points</span></div>
+      <div><b id="pct">0%</b><span id="pct-sub">done</span></div>
+      <div><b id="zh">0.0</b><span>Z mm</span></div>
+      <div><b id="eta">–</b><span>left</span></div>
+    </div>
+    <div id="telemetry-bar" style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim, #888);margin-top:4px;padding:0 2px;">
+      <span id="tel-time">Elapsed: 0s | ETA: –</span>
+      <span id="tel-obj">Height: – | Acc: 100.0%</span>
+    </div>
+    <div id="shape" class="note" style="margin-top:5px"></div>
+  </div>
+
+  <nav id="tabs" aria-label="Scanner sections">
+    <button data-t="scan" class="sel">Scan</button>
+    <button data-t="model">Model</button>
+    <button data-t="files">Files</button>
+    <button data-t="more">More</button>
+  </nav>
+
+  <div id="panes">
+    <!-- SCAN TAB -->
+    <section data-tab="scan">
+      <h2>Scan Quality</h2>
+      <div class="seg" id="presets">
+        <button data-p="FAST">Fast<small>2.0 mm</small></button>
+        <button data-p="STANDARD" class="sel">Standard<small>1.0 mm</small></button>
+        <button data-p="HIGH_RES">High-res<small>0.5 mm</small></button>
+      </div>
+    </section>
+
+    <section data-tab="scan">
+      <h2>Scan Settings</h2>
+      <label>Height<input type="range" id="maxz" min="10" max="95" value="80"><b id="maxzv">80 mm</b></label>
+      <label style="margin-top:10px">Readings per point<input type="range" id="avg" min="1" max="20" value="5"><b id="avgv">5</b></label>
+      <div class="note" style="margin-top:6px">More readings give a smoother surface. The scan stops automatically at the top of the object.</div>
+    </section>
+
+    <section data-tab="scan" id="cenbox">
+      <h2>Turntable Center Calibration</h2>
+      <label>Center distance<input type="range" id="cen" min="50" max="200" step="0.5" value="168"><b id="cenv">168.0 mm</b></label>
+      <div class="note" style="margin-top:4px">Sensor to turntable axis. Saved on the scanner for upcoming scans.</div>
+      <div style="margin-top:10px">
+        <label>Known cylinder diameter<span><input type="number" id="kd" value="60" min="10" max="115" step="0.5" style="width:68px"> mm</span></label>
+        <div class="row" style="margin-top:8px">
+          <button id="autocal">From current scan</button>
+          <button id="autoturn">Turn 1 ring now</button>
+        </div>
+        <div class="note" id="calres" style="margin-top:6px">Place a matte cylinder of known diameter in the centre of the turntable, then calibrate from an existing scan or turn 1 ring.</div>
+      </div>
+    </section>
+
+    <!-- MODEL TAB -->
+    <section data-tab="model">
+      <h2>Solid Mesh Builder</h2>
+      <button id="mesh" class="go" style="width:100%">Build STL from current scan</button>
+      <label style="margin-top:10px">
+        <span>Snap boxes & cylinders to clean shapes</span>
+        <input type="checkbox" id="snap" checked style="width:18px;height:18px;accent-color:var(--acc)">
+      </label>
+      <div class="note" style="margin-top:3px">Straightens faces and sharpens corners on geometric parts.</div>
+      <label style="margin-top:10px">
+        <span>Shiny object: remove dents and glints</span>
+        <input type="checkbox" id="shiny" style="width:18px;height:18px;accent-color:var(--acc)">
+        <input type="checkbox" id="glossy" style="display:none" aria-hidden="true">
+      </label>
+      <div class="note" style="margin-top:3px">Suppresses specular glints and inward dents on glossy surfaces.</div>
+
+      <div class="row" style="margin-top:10px">
+        <a class="btn" href="/api/download/xyz">Export XYZ</a>
+        <a class="btn" href="/api/download/ply">Export PLY</a>
+        <a class="btn" href="/api/download/stl">Export STL</a>
+      </div>
+    </section>
+
+    <section data-tab="model">
+      <h2>Built-in Examples</h2>
+      <div class="note">Reference models kept permanently on the scanner.</div>
+      <div class="tbl-wrap">
+        <table class="ui-tbl">
+          <thead><tr><th>Model</th><th>Specs</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="ex"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FILES TAB -->
+    <section data-tab="files">
+      <h2>Saved Scans</h2>
+      <div class="note" id="libnote">Scans are deleted automatically after 10 days.</div>
+      <div class="tbl-wrap">
+        <table class="ui-tbl">
+          <thead><tr><th>Scan</th><th>Retention</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody id="lib"><tr><td colspan="3" class="note">Loading scans…</td></tr></tbody>
+        </table>
+      </div>
+      <a class="btn" href="/api/scans/zip" style="width:100%;margin-top:6px">Download all as ZIP</a>
+    </section>
+
+    <!-- MORE TAB -->
+    <section data-tab="more">
+      <h2>Sensor Calibration Table</h2>
+      <div class="note">Hold a flat matte white card square in front of the sensor at each ruler distance below. Stop any running scan first.</div>
+      <div class="tbl-wrap">
+        <table class="ui-tbl">
+          <thead><tr><th>Card (mm)</th><th>Sensor (mm)</th><th>Offset</th><th style="text-align:right">Action</th></tr></thead>
+          <tbody id="wz"></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <button id="wzadd">+ Add distance</button>
+        <button class="go" id="wzsave">Save table</button>
+        <button id="wzclear">Clear</button>
+      </div>
+      <div class="note" id="wzres" style="margin-top:6px"></div>
+    </section>
+
+    <section data-tab="more">
+      <h2>Scanner Clock</h2>
+      <div id="clk" class="note" style="margin-bottom:8px"></div>
+      <button id="clkbtn" style="width:100%">Sync clock from this device</button>
+    </section>
+
+    <section data-tab="more">
+      <h2>Problem Log & Diagnostics</h2>
+      <div class="note" id="logcount" style="margin-bottom:6px">0 events recorded</div>
+      <input id="lognote" type="text" placeholder="What went wrong? (optional)" style="width:100%;padding:8px">
+      <div class="row" style="margin-top:8px">
+        <button id="logcopy" class="go">Copy report</button>
+        <button id="logclear">Clear log</button>
+        <button id="dbgbtn">Live overlay</button>
+      </div>
+      <textarea id="logtxt" readonly rows="5" style="display:none;width:100%;margin-top:8px;background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:6px;font:11.5px ui-monospace,Consolas,monospace"></textarea>
+    </section>
+
+    <section data-tab="more">
+      <h2>System Power</h2>
+      <div class="note" style="margin-bottom:8px">Safely park motors, sync hardware, and shut down the scanner.</div>
+      <button id="web-shutdown" class="btn" style="width:100%;color:var(--danger);border-color:var(--danger)">⏻ Power Off</button>
+    </section>
+  </div>
+</aside>
+
+<main>
+  <!-- Single Clean Top Bar for Viewport Modes & Unified Menu -->
+  <div id="vbar">
+    <div id="modes">
+      <button id="mdP" class="sel">Points</button>
+      <button id="mdS">Solid</button>
+      <button id="mdB">Both</button>
+      <button id="mdPl">Plots</button>
+      <button id="mdR" style="display:none">Replay</button>
+    </div>
+    <div id="vbar-right">
+      <button id="toolbtn" aria-expanded="false">Tools & Views ▾</button>
+    </div>
+  </div>
+
+  <!-- Unified Dropdown Menu (No scattered floating buttons) -->
+  <div id="tools">
+    <div class="menu-sec">
+      <div class="menu-title">Camera View</div>
+      <div id="views">
+        <button data-v="iso">3D</button>
+        <button data-v="top">Top</button>
+        <button data-v="front">Front</button>
+        <button id="fit">Fit</button>
+      </div>
+    </div>
+    <div class="menu-sec">
+      <div class="menu-title">Stage & Display</div>
+      <div class="row">
+        <button id="tblbtn" class="sel">Bed: On</button>
+        <button id="spin">Spin: Off</button>
+        <button id="present">Present</button>
+      </div>
+    </div>
+    <div class="menu-sec">
+      <div class="menu-title">Appearance & Clipping</div>
+      <label>Solid material<select id="mc"><option value="c">Clay</option><option value="o">Orange</option><option value="b">Green</option><option value="w">White</option></select></label>
+      <label>Point colour<select id="cm"><option value="h">By height</option><option value="w">White</option><option value="l">Amber</option></select></label>
+      <label>Point size<input type="range" id="ps" min="1" max="8" value="3"></label>
+      <label>Cut at Z<input type="range" id="clip" min="0" max="100" value="100"></label>
+    </div>
+    <div class="menu-sec">
+      <div class="row">
+        <button id="shot">Save PNG</button>
+        <button id="clear">Clear canvas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Viewport Stage -->
+  <div id="stage">
+    <div id="size">Size <b id="dims">–</b><span id="stale" style="display:none;color:var(--busy)"> · tap Solid to update</span></div>
+    <div id="errbar"></div>
+    <div id="conn" hidden></div>
+    <div id="plots" hidden>
+      <div class="pl"><canvas id="pc1"></canvas></div>
+      <div class="pl"><canvas id="pc2"></canvas></div>
+    </div>
+    <div id="view"></div>
+    <div id="empty">No points yet. Start a scan and the object appears here as it is measured.</div>
+    <div id="dbg"></div>
+  </div>
+</main>
+
+<button id="exitp">Exit presentation</button>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="mbox">
+    <b id="mtitle"></b>
+    <p id="mmsg"></p>
+    <div class="row"><button id="mno">Cancel</button><button class="go" id="myes">OK</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+window.THREE = THREE;
+const $=id=>document.getElementById(id)||(id==='solid'?document.getElementById('mdS'):null);
+const LOG=[];
+function log(kind,msg){const line='['+new Date().toTimeString().slice(0,8)+'] '+kind+': '+String(msg).slice(0,300);
+ if(LOG.length&&LOG[LOG.length-1].slice(11)===line.slice(11))return;LOG.push(line);if(LOG.length>300)LOG.shift();
+ try{localStorage.setItem('hyp_log',JSON.stringify(LOG))}catch{}const c=$('logcount');if(c)c.textContent=LOG.length+' events recorded'}
+try{const old=JSON.parse(localStorage.getItem('hyp_log')||'[]');old.forEach(l=>LOG.push(l));if(old.length)LOG.push('--- page reloaded ---')}catch{}
+window.__log=log;(window.__errs||[]).forEach(m=>log('ERROR',m));log('PAGE','opened '+location.href);
+
+function ask(title,msg,yes='OK'){return new Promise(res=>{const m=$('modal'),back=document.activeElement;$('mtitle').textContent=title;$('mmsg').textContent=msg;$('myes').textContent=yes;m.hidden=false;$('myes').focus();
+ const key=e=>{if(e.key==='Escape')done(false)},done=v=>{m.hidden=true;$('myes').onclick=$('mno').onclick=null;document.removeEventListener('keydown',key);if(back&&back.focus)back.focus();res(v)};
+ document.addEventListener('keydown',key);$('myes').onclick=()=>done(true);$('mno').onclick=()=>done(false)})}
+const toast=t=>{log('UI',t);const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3000)};
+const REQ_STATS={};
+async function api(u,m='GET',b){
+ const key=m+' '+u.split('?')[0],t0=performance.now(),ctl=new AbortController();
+ const timer=setTimeout(()=>ctl.abort(),15000);
+ try{
+  const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined,signal:ctl.signal});
+  const dt=Math.round(performance.now()-t0);
+  const st=REQ_STATS[key]||(REQ_STATS[key]={n:0,sum:0,max:0,slow:0,fail:0});
+  st.n++;st.sum+=dt;if(dt>st.max)st.max=dt;
+  if(dt>1000){st.slow++;log('SLOW',`${key} took ${dt} ms`)}
+  if(!r.ok){
+   let d='';
+   try{
+    const t=await r.text();
+    try{const j=JSON.parse(t);d=j.detail?(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail)):t}catch{d=t}
+   }catch{}
+   const err=new Error(String(r.status));
+   err.detail=String(d).slice(0,200);
+   throw err;
+  }
+  return(r.headers.get('content-type')||'').includes('json')?await r.json():r;
+ }catch(e){
+  const dt=Math.round(performance.now()-t0);
+  const st=REQ_STATS[key]||(REQ_STATS[key]={n:0,sum:0,max:0,slow:0,fail:0});
+  st.n++;st.fail++;if(dt>st.max)st.max=dt;
+  const msg=e.name==='AbortError'?'Scanner did not answer within 15s':e.message;
+  log('API',`${key} failed after ${dt} ms: ${msg}${e.detail?' ('+e.detail+')':''}`);
+  throw e;
+ }finally{clearTimeout(timer)}
+}
+
+/* ---------- Point Store ---------- */
+let P=[],bb={n:0},dirty=false,fitted=false,dbg={ws:'–',msgs:0,last:'',polled:'–',viewer:'…',parsed:0};
+const num=v=>typeof v==='number'&&isFinite(v);
+function toPt(o){let x,y,z;
+ if(Array.isArray(o)){[x,y,z]=o}
+ else if(o&&typeof o==='object'){x=o.x;y=o.y;z=o.z;
+  if(!num(x)||!num(y)){const r=o.r??o.radius,t=o.theta??o.angle;const th=num(o.theta_deg)?o.theta_deg*Math.PI/180:t;if(num(r)&&num(th)){x=r*Math.cos(th);y=r*Math.sin(th)}}}
+ return num(x)&&num(y)&&num(z)?[x,y,z]:null}
+function extract(m){
+ const out=[];const take=a=>{if(!Array.isArray(a))return;if(a.length&&num(a[0])&&a.length>=3&&a.length<=4&&!Array.isArray(a[0])){const p=toPt(a);if(p)out.push(p);return}a.forEach(e=>{const p=toPt(e);if(p)out.push(p)})};
+ if(Array.isArray(m))take(m);else if(m&&typeof m==='object'){
+  for(const k of ['points','pts','data','point','p','batch'])if(m[k]!==undefined){const v=m[k];Array.isArray(v)?take(v):(v&&typeof v==='object'&&!Array.isArray(v)&&(toPt(v)?out.push(toPt(v)):take(v.points)))}
+  if(!out.length){const p=toPt(m);if(p)out.push(p)}}
+ return out}
+function push(pts){for(const p of pts)P.push(p[0],p[1],p[2]);dbg.parsed=P.length/3;dirty=true}
+function setAll(pts){P=[];push(pts)}
+function bounds(){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;const n=P.length/3;
+ for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}
+ bb=n?{n,x0,x1,y0,y1,z0,z1,cx:(x0+x1)/2,cy:(y0+y1)/2,cz:(z0+z1)/2,r:Math.max(x1-x0,y1-y0,z1-z0,20)/2}:{n:0}}
+const colorOf=(z,mode)=>{if(mode==='w')return[.9,.93,.95];if(mode==='l')return[.89,.73,.23];const t=bb.z1>bb.z0?(z-bb.z0)/(bb.z1-bb.z0):0;return[.93,.87-.24*t,.72-.48*t]};
+
+/* ---------- 3D & 2D Viewers ---------- */
+const opts={size:3,color:'h',clip:1e9,reveal:1e9,spin:false,solid:false,both:false,overlay:false,plots:false,mc:'c',table:true};
+const BED={x:120,y:120,z:0};
+
+/* ---------- VL53L0X Noise Filter & Geometry Processor ---------- */
+function processIncomingPoints(rawPoints) {
+    if (typeof rawPoints === 'string') { try { rawPoints = JSON.parse(rawPoints); } catch(e){} }
+    if (rawPoints && typeof rawPoints === 'object' && !Array.isArray(rawPoints) && rawPoints.points) {
+        rawPoints = rawPoints.points;
+    }
+    if (rawPoints && rawPoints.length && Array.isArray(rawPoints[0])) {
+        rawPoints = rawPoints.map(p => ({x: p[0], y: p[1], z: p[2]}));
+    }
+    const filteredPositions = [];
+    
+    // Configuration
+    const turntableRadius = 100; // Millimeters (adjust to your hardware)
+    const searchRadiusSq = 25; // 5mm squared for density check
+    const neighborThreshold = 2; 
+
+    for (let i = 0; i < (rawPoints || []).length; i++) {
+        const pt = rawPoints[i];
+
+        // 1. Spatial Crop: Is it outside the turntable platter?
+        const distanceFromCenter = Math.sqrt(pt.x * pt.x + pt.z * pt.z);
+        if (distanceFromCenter > turntableRadius) continue;
+
+        // 2. Simple Density Check (comparing against a fast sliding window)
+        let neighbors = 0;
+        // For browser performance, only check the previous 50 points in the stream
+        const startIdx = Math.max(0, i - 50); 
+        
+        for (let j = startIdx; j < i; j++) {
+            const checkPt = rawPoints[j];
+            const dx = pt.x - checkPt.x;
+            const dy = pt.y - checkPt.y;
+            const dz = pt.z - checkPt.z;
+            const distSq = (dx * dx) + (dy * dy) + (dz * dz);
+
+            if (distSq < searchRadiusSq) {
+                neighbors++;
+            }
+        }
+
+        // Only add to the Three.js array if it passes the density test
+        if (neighbors >= neighborThreshold) {
+            filteredPositions.push(pt.x, pt.y, pt.z);
+        }
+    }
+
+    // Generate the final geometry
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(filteredPositions, 3));
+    return geometry;
+}
+window.processIncomingPoints = processIncomingPoints;
+
+async function makeThree(el){
+ const {OrbitControls}=await import('/static/vendor/OrbitControls.js');
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x161b17);
+ const cam=new THREE.PerspectiveCamera(50,1,.1,10000);const mobileView=matchMedia('(max-width:860px)').matches;
+ const rdr=new THREE.WebGLRenderer({antialias:!mobileView,powerPreference:'low-power'});
+ rdr.setPixelRatio(Math.min(devicePixelRatio||1,mobileView?1.5:2));rdr.localClippingEnabled=true;el.append(rdr.domElement);
+ const ctl=new OrbitControls(cam,rdr.domElement);ctl.enableDamping=true;ctl.addEventListener('change',()=>{v.dirty=true});
+ const tbl=new THREE.Group();tbl.position.y=BED.z;scene.add(tbl);
+ const bedPlane=new THREE.Mesh(new THREE.PlaneGeometry(BED.x,BED.y),new THREE.MeshBasicMaterial({color:0x718078,transparent:true,opacity:.075,side:THREE.DoubleSide,depthWrite:false}));
+ bedPlane.rotation.x=-Math.PI/2;bedPlane.position.y=0;tbl.add(bedPlane);
+ const gl=(step,major)=>{const v=[],hx=BED.x/2,hy=BED.y/2;for(let x=-hx;x<=hx+.01;x+=step){if((Math.round(x)%30===0)!==major)continue;v.push(x,.035,-hy,x,.035,hy)}
+  for(let y=-hy;y<=hy+.01;y+=step){if((Math.round(y)%30===0)!==major)continue;v.push(-hx,.035,y,hx,.035,y)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:major?0xd3ccbc:0x8a9a92,transparent:true,opacity:major?.72:.34,depthWrite:false}))};
+ tbl.add(gl(10,false),gl(10,true));
+ const geo=new THREE.BufferGeometry(),plane=new THREE.Plane(new THREE.Vector3(0,-1,0),1e9);
+ const mat=new THREE.PointsMaterial({size:3,vertexColors:true,sizeAttenuation:false,clippingPlanes:[plane]});
+ const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);
+ scene.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(1,2,1.5);scene.add(dl);const dl2=new THREE.DirectionalLight(0x9db8ff,.5);dl2.position.set(-1.5,.5,-1);scene.add(dl2);
+ let mesh=null;const MC={c:0xcdc3aa,o:0xe8742c,b:0x3fa56a,w:0xe8eaed};
+ const v={setMesh(buf){if(!(buf instanceof ArrayBuffer)||buf.byteLength<84)throw new Error('not a binary STL');const dv=new DataView(buf);const nt=dv.getUint32(80,true);if(84+nt*50>buf.byteLength)throw new Error('truncated STL');
+  const map=new Map(),pos=[],idx=[],smooth=nt<300000;
+  for(let t=0;t<nt;t++){const o=84+t*50+12;for(let k=0;k<3;k++){const x=dv.getFloat32(o+k*12,true),y=dv.getFloat32(o+k*12+4,true),z=dv.getFloat32(o+k*12+8,true);
+   const key=smooth?Math.round(x*50)+','+Math.round(y*50)+','+Math.round(z*50):t+','+k;let i=map.get(key);if(i===undefined){i=pos.length/3;map.set(key,i);pos.push(x,z,-y)}idx.push(i)}}
+  if(mesh){scene.remove(mesh);mesh.geometry.dispose()}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:MC[opts.mc],roughness:.55,metalness:.08,side:THREE.DoubleSide,flatShading:!smooth}));mesh.frustumCulled=false;scene.add(mesh);
+  g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3()),d=Math.max(sz.x,sz.y,sz.z,20)*2.2;
+  ctl.target.copy(c);cam.position.set(c.x+d*.7,c.y+d*.6,c.z+d*.7);ctl.update();return `${sz.x.toFixed(0)} × ${sz.z.toFixed(0)} × ${sz.y.toFixed(0)} mm`},
+  setTheta(){},processIncomingPoints,update(){const step=Math.max(1,Math.ceil(P.length/3/150000)),n=Math.ceil(P.length/3/step);
+  const rawPoints=[];
+  for(let i=0;i<n;i++){const o=3*i*step,x=P[o],y=P[o+1],z=P[o+2];rawPoints.push({x:x,y:z,z:-y})}
+  const g=processIncomingPoints(rawPoints);
+  const posAttr=g.getAttribute('position');
+  const fn=posAttr?posAttr.count:0;
+  const col=new Float32Array(fn*3);
+  for(let i=0;i<fn;i++){const z=posAttr.getY(i);const c=colorOf(z,opts.color);col[3*i]=c[0];col[3*i+1]=c[1];col[3*i+2]=c[2]}
+  geo.setAttribute('position',posAttr);geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeBoundingSphere();
+  mat.size=opts.size;plane.constant=Math.min(opts.clip,opts.reveal);ctl.autoRotate=opts.spin;tbl.visible=opts.table;pts.visible=!(opts.solid&&mesh)||opts.overlay||opts.both;if(mesh){const mm=mesh.material;mesh.visible=!!opts.solid||opts.both;mm.transparent=opts.both;mm.opacity=opts.both?.35:1;mm.depthWrite=!opts.both;mm.needsUpdate=true;mm.color.setHex(MC[opts.mc])}},
+  view(name){const c=bb.n?[bb.cx,bb.cz,-bb.cy]:[0,0,0],hf=Math.tan(cam.fov*Math.PI/360)*Math.min(cam.aspect,1.3),d=Math.max(bb.n?bb.r*3.2/Math.min(1,cam.aspect*1.2):BED.x*.65/(hf*1.15),60);
+   ctl.target.set(...c);const o={iso:[d*.7,d*.6,d*.7],top:[0,d*1.1,.001],front:[0,0,d*1.1]}[name]||[d,d*.8,d];cam.position.set(c[0]+o[0],c[1]+o[1],c[2]+o[2]);ctl.update()},
+  size(){const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;rdr.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
+  shot(){rdr.render(scene,cam);return rdr.domElement.toDataURL('image/png')},
+  dirty:true,frame(){ctl.update();if(v.dirty&&!opts.plots){v.dirty=false;rdr.render(scene,cam)}}};
+ for(const k of ['update','view','size','setMesh','setTheta']){const f=v[k];v[k]=(...a)=>{v.dirty=true;return f.apply(v,a)}}
+ v.view('iso');return v}
+
+function makeCanvas(el){
+ const cv=document.createElement('canvas');el.append(cv);const g=cv.getContext('2d');let yaw=.8,pit=.5,zoom=1,d0=null;
+ cv.onpointerdown=e=>{d0=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>d0=null;
+ cv.onpointermove=e=>{if(!d0)return;yaw+=(e.clientX-d0[0])*.01;pit=Math.max(-1.5,Math.min(1.5,pit+(e.clientY-d0[1])*.01));d0=[e.clientX,e.clientY]};
+ cv.onwheel=e=>{e.preventDefault();zoom*=e.deltaY<0?1.1:.9};
+ const v={setTheta(){},setMesh(){throw new Error('Solid view needs the Three.js viewer')},update(){},view(n){yaw={iso:.8,top:0,front:0}[n]??.8;pit={iso:.5,top:1.5,front:0}[n]??.5;zoom=1},
+  size(){cv.width=el.clientWidth;cv.height=el.clientHeight},shot(){return cv.toDataURL('image/png')},
+  frame(){if(opts.spin)yaw+=.01;const W=cv.width,H=cv.height;g.fillStyle='#161b17';g.fillRect(0,0,W,H);if(!bb.n)return;
+   const s=Math.min(W,H)/(bb.r*3)*zoom,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),ps=Math.max(1,opts.size);
+   for(let i=0;i<P.length;i+=3){const z=P[i+2];if(z>Math.min(opts.clip,opts.reveal))continue;const x=P[i]-bb.cx,y=P[i+1]-bb.cy,zz=z-bb.cz;const xr=x*cy-y*sy,yr=x*sy+y*cy;
+    const c=colorOf(z,opts.color);g.fillStyle=`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;g.fillRect(W/2+xr*s,H/2-(zz*cp+yr*sp)*s,ps,ps)}}};
+ v.size();return v}
+
+const view=$('view');let V=null;
+try{V=await makeThree(view);dbg.viewer='three.js'}catch(e){V=makeCanvas(view);dbg.viewer='canvas fallback ('+(e.message||e)+')';__show('3D engine fallback active: '+(e.message||e))}
+const resize=()=>{V.size();if(!bb.n&&!opts.solid)V.view('iso')};
+addEventListener('resize',resize,{passive:true});addEventListener('orientationchange',()=>setTimeout(resize,180),{passive:true});
+if(window.visualViewport)visualViewport.addEventListener('resize',resize,{passive:true});new ResizeObserver(resize).observe(view);resize();
+(function loop(){requestAnimationFrame(loop);V.frame()})();
+
+let solidLoaded=false,meshDims='',solidN=-1;
+setInterval(()=>{if(!dirty)return;dirty=false;bounds();V.update();
+ $('empty').style.display=bb.n||solidLoaded?'none':'flex';$('pts').textContent=bb.n;
+ $('dims').textContent=bb.n?`${(bb.x1-bb.x0).toFixed(0)} × ${(bb.y1-bb.y0).toFixed(0)} × ${(bb.z1-bb.z0).toFixed(0)} mm`:(meshDims||'–');
+ const cl=$('clip');cl.max=Math.ceil(bb.n?bb.z1:100);if(+cl.value>=+cl.max)opts.clip=1e9;
+ if(!fitted&&bb.n>=150){V.view('iso');fitted=true}},120);
+
+/* ---------- Unified Tools Menu & Controls ---------- */
+const upd=()=>{dirty=true};
+const closeTools=()=>{if($('tools').classList.contains('open')){$('tools').classList.remove('open');$('toolbtn').classList.remove('sel');$('toolbtn').setAttribute('aria-expanded','false')}};
+$('toolbtn').onclick=e=>{e.stopPropagation();const open=$('tools').classList.toggle('open');$('toolbtn').classList.toggle('sel',open);$('toolbtn').setAttribute('aria-expanded',String(open))};
+document.addEventListener('pointerdown',e=>{if(!$('tools').contains(e.target)&&e.target!==$('toolbtn'))closeTools()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTools()});
+
+$('ps').oninput=e=>{opts.size=+e.target.value;upd()};
+$('cm').onchange=e=>{opts.color=e.target.value;upd()};
+$('clip').oninput=e=>{opts.clip=+e.target.value>=+e.target.max?1e9:+e.target.value;upd()};
+$('spin').onclick=e=>{opts.spin=!opts.spin;e.target.textContent='Spin: '+(opts.spin?'On':'Off');e.target.classList.toggle('sel',opts.spin);upd()};
+$('fit').onclick=()=>{V.view('iso');closeTools()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{V.view(b.dataset.v);closeTools()});
+$('clear').onclick=()=>{P=[];fitted=false;resetShape();upd();closeTools()};
+$('shot').onclick=()=>{const a=document.createElement('a');a.href=V.shot();a.download='hyperion-scan.png';a.click();closeTools()};
+$('dbgbtn').onclick=()=>{const d=$('dbg');d.style.display=d.style.display==='block'?'none':'block'};
+setInterval(()=>{$('dbg').textContent=`errors: ${(window.__errs||[]).join(' | ')||'none'}\npage address: ${location.href}\nviewer: ${dbg.viewer}\nwebsocket: ${dbg.ws}  messages: ${dbg.msgs}\npoints in view: ${dbg.parsed}\nlast /api/points: ${dbg.polled}\nlast message: ${dbg.last}`},500);
+
+/* ---------- Solid View & Presentation Mode ---------- */
+let lastDetectedShape = '';
+
+async function triggerMeshBuild(){
+ toast('Smoothing shape & building solid…');
+ try{
+  const snap = $('snap')?.checked ?? true;
+  const glossy = $('glossy')?.checked ?? $('shiny')?.checked ?? false;
+  const res = await api('/api/mesh','POST',{shape:'auto', snap, glossy, shiny:$('shiny').checked});
+  if(res){
+   const shp = res.shape || 'solid';
+   lastDetectedShape = shp;
+   toast(`Solid ready (${res.shape || shp}, rms=${res.fit_rms ?? '–'})`);
+   lib();
+   await loadSolid(true, res.stl_url || '/api/download/stl', false);
+   return res.stl_url || '/api/download/stl';
+  }
+  return '/api/download/stl';
+ }catch(e){
+  toast('Mesh build failed: ' + (e.detail || e.message));
+  throw e;
+ }
+}
+
+async function loadSolid(quiet, url='/api/download/stl', build=true){
+ try{
+  const nAt = P.length / 3;
+  let built = false, targetUrl = url;
+  if(build && !solidLoaded && url==='/api/download/stl' && nAt >= 10){
+   built = true;
+   targetUrl = await triggerMeshBuild();
+   return;
+  }
+  const r = await fetch(targetUrl + (targetUrl.includes('?') ? '&' : '?') + 't=' + Date.now());
+  if(!r.ok) throw new Error('no STL yet');
+  meshDims = V.setMesh(await r.arrayBuffer());
+  solidLoaded = true;
+  solidN = (url==='/api/download/stl' && (built || !build)) ? nAt : -1;
+  setMode(true);
+  if(!quiet) toast('Solid loaded');
+ }catch(e){
+  if(!quiet) toast(e.message==='no STL yet' ? 'No solid model yet. Scan something first, then tap Solid.' : 'Could not build solid: ' + (e.detail || e.message));
+ }
+}
+
+function setMode(solid,both){
+ if(opts.plots)setPlots(false);
+ opts.solid=!!solid&&!both;
+ opts.both=!!both;
+ $('mdS').classList.toggle('sel',opts.solid);
+ const sb=$('solid');if(sb&&sb!==$('mdS'))sb.classList.toggle('sel',opts.solid);
+ $('mdP').classList.toggle('sel',!opts.solid&&!opts.both);
+ $('mdB').classList.toggle('sel',opts.both);
+ dirty=true;
+}
+function stopPlay(){playing++;opts.reveal=1e9}
+$('mdP').onclick=()=>{stopPlay();if(!P.length&&curEx)exLoad(curEx,'points');else setMode(false)};
+$('mdB').onclick=async()=>{stopPlay();if(!solidLoaded)await loadSolid(false);if(solidLoaded)setMode(false,true)};
+$('mdR').onclick=()=>curEx&&exLoad(curEx,'play');
+async function onSolidClick(){
+ stopPlay();
+ if(solidLoaded&&!(solidN>=0&&P.length/3>solidN+20)){
+  setMode(true);
+ }else{
+  solidLoaded=false;
+  await loadSolid(false);
+ }
+}
+$('mdS').onclick=onSolidClick;
+const solidBtn=$('solid');if(solidBtn&&solidBtn!==$('mdS'))solidBtn.onclick=onSolidClick;
+if($('web-shutdown'))$('web-shutdown').onclick=async()=>{
+ if(await ask('Power Off','Shut down the scanner and safely turn off the Raspberry Pi?')){
+  toast('Shutting down scanner…');
+  try{
+   await api('/api/shutdown','POST');
+   $('state').textContent='shutting down…';
+  }catch(e){
+   toast('Shutdown error: '+(e.detail||e.message));
+  }
+ }
+};
+$('mc').onchange=e=>{opts.mc=e.target.value;dirty=true};
+if($('shiny')&&$('glossy')){$('shiny').onchange=()=>{$('glossy').checked=$('shiny').checked};$('glossy').onchange=()=>{$('shiny').checked=$('glossy').checked};}
+$('tblbtn').onclick=e=>{opts.table=!opts.table;e.target.textContent='Bed: '+(opts.table?'On':'Off');e.target.classList.toggle('sel',opts.table);dirty=true};
+
+function present(on){closeTools();document.body.classList.toggle('pres',on);
+ if(on){if(solidLoaded)setMode(true);opts.spin=true;document.documentElement.requestFullscreen?.().catch(()=>{})}
+ else{opts.spin=false;if(document.fullscreenElement)document.exitFullscreen()}
+ $('spin').textContent='Spin: '+(opts.spin?'On':'Off');$('spin').classList.toggle('sel',opts.spin);dirty=true;setTimeout(resize,60)}
+$('present').onclick=()=>present(true);$('exitp').onclick=()=>present(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('pres'))present(false)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('pres'))present(false)});
+
+/* ---------- Scanner Hardware Controls ---------- */
+let preset='STANDARD';
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{preset=b.dataset.p;document.querySelectorAll('#presets button').forEach(x=>x.classList.toggle('sel',x===b));api('/api/preset','POST',{preset}).catch(()=>{})});
+$('maxz').oninput=e=>$('maxzv').textContent=e.target.value+' mm';$('avg').oninput=e=>$('avgv').textContent=e.target.value;
+const act=(id,fn)=>$(id).onclick=async()=>{
+ const b=$(id);if(!b||b.dataset.busy)return;
+ b.dataset.busy='1';
+ b.style.opacity='.55';
+ const slow=setTimeout(()=>toast('The scanner is slow to answer…'),1500);
+ try{await fn()}catch(e){toast('Failed: '+(e.name==='AbortError'?'no answer from the scanner in 15 s':e.message+(e.detail?' ('+e.detail+')':'')))}
+ finally{clearTimeout(slow);delete b.dataset.busy;b.style.opacity=''}
+};
+act('start',async()=>{
+ const prevSt=$('state').textContent;
+ $('state').textContent='starting…';
+ try{
+  const r=await api('/api/start','POST',{preset,max_z_mm:+$('maxz').value,samples:+$('avg').value});
+  if(r&&r.state)status({state:r.state});
+  else status({state:'scanning'});
+  log('SCAN','start preset='+preset+', height='+$('maxz').value+' mm, readings='+$('avg').value+', centre='+$('cen').value+' mm');
+  playing++;curEx=null;$('mdR').style.display='none';resetShape();opts.reveal=1e9;P=[];fitted=false;solidLoaded=false;solidN=-1;meshDims='';setMode(false);upd();toast('Scan started');
+ }catch(e){
+  $('state').textContent=prevSt||'idle';
+  api('/api/status').then(status).catch(()=>{});
+  throw e;
+ }
+});
+act('pause',()=>api('/api/pause','POST').then(r=>{if(r&&r.state)status({state:r.state})}));
+act('stop',()=>{$('state').textContent='stopping…';return api('/api/stop','POST').then(r=>{if(r&&r.state)status({state:r.state});toast('Stopped, homing Z')})});
+act('home',()=>{$('state').textContent='homing…';return api('/api/home','POST').then(r=>{if(r&&r.state)status({state:r.state});toast('Homing Z axis')})});
+act('mesh',()=>triggerMeshBuild());
+
+/* ---------- Status & Dual Binary/JSON WebSocket ---------- */
+let prev='',t0=0,lastMsg='',scanSeen=false;
+function status(s){
+ const st=String(s.state||s.status||'idle').toLowerCase();
+ const ph=String(s.phase||(st==='probing'?'PROBING':s.state||'idle')).toUpperCase();
+ const scanning=/scan|prob/.test(st)||/SCAN|PROB/.test(ph);
+ const isPaused=/pause/.test(st),isHoming=/homing/.test(st),isBusy=scanning||isPaused||isHoming;
+
+ $('start').disabled=isBusy;
+ if($('pause'))$('pause').disabled=false;
+ if($('stop'))$('stop').disabled=false;
+ if($('home'))$('home').disabled=false;
+ $('pause').textContent=st.includes('pause')?'Resume':'Pause';
+
+ const pts=s.points_count??s.point_count??s.points;
+ if(pts!==undefined)$('pts').textContent=pts;
+
+ let phaseLabel='IDLE';
+ if(ph==='PROBING'||st==='probing'){
+  phaseLabel='CALIBRATING HEIGHT...';
+ }else if(ph==='SCANNING'||st==='scanning'){
+  phaseLabel='SCANNING';
+ }else if(isPaused){
+  phaseLabel='PAUSED';
+ }else if(isHoming){
+  phaseLabel='HOMING';
+ }else if(/complete/.test(st)||ph==='COMPLETED'){
+  phaseLabel='COMPLETED';
+ }else if(st!=='idle'){
+  phaseLabel=st.toUpperCase();
+ }
+
+ if(st!==prev)log('STATE',(prev||'-')+' -> '+st+', '+Math.round(+(s.progress??s.progress_pct??0))+'%, '+$('pts').textContent+' points');
+ $('state').textContent=phaseLabel;
+ $('dot').className='dot '+(/scan|prob|homing|mesh/.test(st)?'busy':'on');
+
+ const rawPct=+(s.percent??s.progress_pct??s.progress??0);
+ const pr=Math.max(0,Math.min(100,rawPct));
+ const prRem=Math.max(0,Math.min(100,+(s.percent_remaining??(100.0-pr))));
+ $('pct').textContent=`${pr.toFixed(1)}% done / ${prRem.toFixed(1)}% left`;
+ if($('pct-sub'))$('pct-sub').textContent=phaseLabel;
+
+ const curZ=Number(s.z_mm??s.z??0);
+ $('zh').textContent=curZ.toFixed(1);
+
+ // After the probe finishes, make progress bar represent 0..object_height_mm
+ const objH=(s.object_height_mm!=null)?Number(s.object_height_mm):null;
+ let barPct=pr;
+ if(objH&&objH>0&&scanning&&ph!=='PROBING'){
+  barPct=Math.max(0,Math.min(100,(curZ/objH)*100));
+ }
+ $('prog').style.width=barPct+'%';
+
+ const th=s.theta??s.theta_deg;if(num(th))V.setTheta(th);
+
+ // Elapsed, Remaining & ETA clock time
+ const elap=Number(s.elapsed_s??0);
+ const rem=Number(s.remaining_s??0);
+ const etaSec=Number(s.eta_s??0);
+ let etaClock='–';
+ if(etaSec>0){
+  try{
+   const d=new Date(etaSec*1000);
+   etaClock=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }catch(e){etaClock='–'}
+ }
+ const remText=rem>90?Math.round(rem/60)+' min':(rem>0?Math.round(rem)+' s':'–');
+ $('eta').textContent=remText;
+
+ const elapText=elap>=60?`${Math.floor(elap/60)}m ${Math.round(elap%60)}s`:`${Math.round(elap)}s`;
+ const objText=(objH!=null)?`${objH.toFixed(1)} mm`:'–';
+ const accVal=Number(s.accuracy_pct??100.0).toFixed(1);
+
+ const tTime=$('tel-time');if(tTime)tTime.textContent=`Elapsed: ${elapText} | ETA: ${etaClock}`;
+ const tObj=$('tel-obj');if(tObj)tObj.textContent=`Height: ${objText} | Acc: ${accVal}%`;
+
+ if(s.message&&s.message!==lastMsg){lastMsg=s.message;$('msg').textContent=s.message;toast(s.message)}
+ if(scanning)scanSeen=true;
+ if(/complete/.test(st)&&scanSeen){scanSeen=false;lib();pollPoints();setTimeout(()=>{if(solidN>=0&&P.length/3>solidN+20)solidLoaded=false;loadSolid(true)},3000)}
+ else if(/scan|prob/.test(prev)&&!scanning){lib();pollPoints()}
+ prev=st}
+
+let WS=null,wsTry=0,wsTimer=0,lastWsPt=0,polling=false;
+const showConn=m=>{const e=$('conn');e.hidden=!m;e.textContent=m||''};
+function connect(){clearTimeout(wsTimer);if(WS&&WS.readyState<2)return;
+ const ws=WS=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ ws.binaryType='arraybuffer';
+ ws.onopen=()=>{wsTry=0;showConn('');pollPoints();api('/api/status').then(status).catch(()=>{});log('WS','connected');dbg.ws='connected';$('dot').className='dot on'};
+ ws.onclose=()=>{log('WS','closed, retrying');dbg.ws='closed, retrying';$('state').textContent='offline, retrying…';$('dot').className='dot';wsTry++;showConn((/scan|pause/.test(prev)?'Connection lost, scan still running. ':'')+'Reconnecting ('+wsTry+')…');wsTimer=setTimeout(connect,Math.min(10000,1000*wsTry))};
+ ws.onmessage=e=>{
+  dbg.msgs++;
+  // Handle Binary Point Streams (Float32Array or headered binary protocol)
+  if(e.data instanceof ArrayBuffer){
+   const buf=e.data;
+   if(buf.byteLength>=8){
+    const dv=new DataView(buf);
+    // Check if framed with magic/header or raw float32 triples
+    const offset=(buf.byteLength%12===4)?4:(buf.byteLength%12===8)?8:0;
+    const count=Math.floor((buf.byteLength-offset)/12);
+    if(count>0){
+     for(let i=0;i<count;i++){
+      const p=offset+i*12;
+      const x=dv.getFloat32(p,true),y=dv.getFloat32(p+4,true),z=dv.getFloat32(p+8,true);
+      if(num(x)&&num(y)&&num(z))P.push(x,y,z);
+     }
+     lastWsPt=Date.now();
+     dbg.parsed=P.length/3;dirty=true;dbg.last=`binary (${count} pts)`;
+    }
+   }
+   return;
+  }
+  let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.type==='scan_reset'||m.event==='scan_reset'){P=[];fitted=false;resetShape();upd();return}
+  const s=m.type==='status'&&m.data?m.data:m;if(s&&s.state!==undefined)status(s);
+  const pts=extract(s&&s.state!==undefined?{point:m.point,points:Array.isArray(m.points)?m.points:undefined}:m);
+  if(pts.length){lastWsPt=Date.now();push(pts);dbg.last=(m.type||'point')+' '+String(e.data).slice(0,90)}else if(s&&s.state===undefined)dbg.last='(no points) '+String(e.data).slice(0,90)};
+}
+connect();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!WS||WS.readyState>1))connect()});addEventListener('online',()=>{if(!WS||WS.readyState>1)connect()});
+async function pollPoints(){if(polling)return;polling=true;try{const d=await api('/api/points');const pts=extract(Array.isArray(d)?d:d.points??d);dbg.polled=pts.length+' points';if(pts.length>P.length/3)setAll(pts)}catch(e){dbg.polled='error '+e.message}finally{polling=false}}
+api('/api/status').then(status).catch(()=>{});pollPoints();
+setInterval(()=>{if(/scan|pause/.test(prev)&&!document.hidden&&Date.now()-lastWsPt>4000)pollPoints()},5000);
+
+/* ---------- Built-in Examples (Rendered in Clean Table) ---------- */
+const EX=[
+  {id:'vase',name:'Vase',info:'80 mm · 160 pts/ring'},
+  {id:'pawn',name:'Chess pawn',info:'56 mm · 160 pts/ring'},
+  {id:'cylinder',name:'Cylinder (round)',info:'50 mm · 160 pts/ring'},
+  {id:'box',name:'Box (square)',info:'50 mm · 160 pts/ring'}
+];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let playing=0,curEx=null;
+async function exLoad(id,mode){
+ if(/scan|pause/.test(prev)){toast('Stop or finish the current scan first');return}
+ const run=++playing,get=(ext,kind)=>fetch(`/static/examples/${id}.${ext}`).then(r=>{if(!r.ok)throw new Error('example files not found');return r[kind]()});
+ try{const [tx,bf]=await Promise.all([get('xyz','text'),get('stl','arrayBuffer')]);
+  const pts=[];for(const ln of tx.split('\n')){const a=ln.trim().split(/\s+/).map(Number);if(a.length>=3&&a.every(num))pts.push(a.slice(0,3))}
+  try{meshDims=V.setMesh(bf);solidLoaded=true;solidN=-1}catch(e){solidLoaded=false;meshDims='';toast('Solid view needs Three.js')}
+  fitted=true;opts.reveal=1e9;curEx=id;$('mdR').style.display='inline-flex';$('msg').textContent='Example: '+EX.find(e=>e.id===id).name;setAll(pts);
+  if(mode==='play'&&solidLoaded){setMode(false);opts.reveal=0;dirty=true;const zmax=pts.reduce((m,q)=>Math.max(m,q[2]),0);
+   for(let k=1;k<=60;k++){await sleep(70);if(run!==playing)return;opts.reveal=zmax*k/60;dirty=true}
+   await sleep(900);if(run!==playing)return;opts.reveal=1e9;setMode(true)}
+  else if(mode==='both'&&solidLoaded)setMode(false,true);else setMode(mode==='solid'&&solidLoaded)}
+ catch(e){toast('Example failed: '+e.message)}}
+
+EX.forEach(e=>{
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td><b>${e.name}</b></td><td class="note">${e.info}</td><td class="act"><div class="tbl-actions"></div></td>`;
+ const actBox=tr.querySelector('.tbl-actions');
+ [['Build','play'],['Pts','points'],['Solid','solid']].forEach(([t,m])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>exLoad(e.id,m);actBox.append(b)});
+ ['xyz','stl'].forEach(f=>{const a=document.createElement('a');a.className='btn';a.href=`/static/examples/${e.id}.${f}`;a.download='';a.textContent=f.toUpperCase();actBox.append(a)});
+ $('ex').append(tr);
+});
+
+/* ---------- Navigation Tabs ---------- */
+const tabBtns=[...document.querySelectorAll('#tabs button')];
+function showTab(t){tabBtns.forEach(b=>b.classList.toggle('sel',b.dataset.t===t));document.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==t)}
+tabBtns.forEach(b=>b.onclick=()=>showTab(b.dataset.t));showTab('scan');
+
+/* ---------- Calibration & Shape Probe ---------- */
+let calT=0;
+api('/api/calibration').then(c=>{if(c.dist_table&&c.dist_table.length)$('wzres').textContent='A correction table with '+c.dist_table.length+' points is active.';$('cen').value=c.center_mm;$('cenv').textContent=(+c.center_mm).toFixed(1)+' mm'}).catch(()=>{$('cenbox').style.display='none'});
+$('cen').oninput=e=>{$('cenv').textContent=(+e.target.value).toFixed(1)+' mm';clearTimeout(calT);calT=setTimeout(()=>api('/api/calibration','POST',{center_mm:+e.target.value}).then(()=>toast('Center distance saved')).catch(()=>toast('Could not save calibration')),500)};
+
+let shapeInfo=null,shapeDone=false;
+setInterval(()=>{const stale=opts.solid&&solidLoaded&&solidN>=0&&P.length/3>solidN+20;if(stale!==opts.overlay){opts.overlay=stale;dirty=true}$('stale').style.display=stale?'inline':'none'},500);
+function resetShape(){shapeInfo=null;shapeDone=false;const e=$('shape');if(e){e.textContent='';e.style.color=''}}
+function classifyShape(pts){
+ const bins=new Set(pts.map(([x,y])=>Math.floor((Math.atan2(y,x)+Math.PI)/(2*Math.PI)*72)%72));
+ if(pts.length<80||bins.size<50)return{shape:'unknown',why:'not enough points around the object yet'};
+ const c=fitCircle(pts);if(!c)return{shape:'unknown',why:'could not fit a shape'};
+ const q=arr=>{const s=[...arr].sort((m,n)=>m-n);return[s[Math.floor(s.length*.02)],s[Math.floor(s.length*.98)]]};
+ let best=null;
+ for(let a=0;a<90;a+=2){const t=a*Math.PI/180,co=Math.cos(t),si=Math.sin(t),u=pts.map(([x,y])=>x*co+y*si),v=pts.map(([x,y])=>-x*si+y*co);
+  const [u0,u1]=q(u),[v0,v1]=q(v),mu=(u0+u1)/2,mv=(v0+v1)/2,A=(u1-u0)/2,B=(v1-v0)/2;let e=0;
+  for(let i=0;i<u.length;i++){const d=Math.min(Math.abs(Math.abs(u[i]-mu)-A),Math.abs(Math.abs(v[i]-mv)-B));e+=d*d}
+  const rms=Math.sqrt(e/u.length);if(!best||rms<best.rms)best={rms,w:2*A,h:2*B}}
+ const ratio=best.rms/Math.max(c.rms,.05),off=Math.hypot(c.cx,c.cy);
+ let shape,desc;const aspect=Math.max(best.w,best.h)/Math.max(1,Math.min(best.w,best.h));
+ if(ratio>1.6&&c.rms<.09*c.R){shape='circle';desc=(2*c.R).toFixed(0)+' mm across'}
+ else if(ratio<.85&&best.rms<.12*Math.min(best.w,best.h)){shape='rectangle';desc=best.w.toFixed(0)+' x '+best.h.toFixed(0)+' mm'}
+ else if(c.rms<.18*c.R+.5){shape='round';desc=(2*c.R).toFixed(0)+' mm wide'}
+ else{shape='irregular';desc=(2*c.R).toFixed(0)+' mm wide'}
+ return{shape,desc,aspect:+aspect.toFixed(2),size:+(2*c.R).toFixed(1),offcentre:+off.toFixed(1),circle_rms:+c.rms.toFixed(2),rect_rms:+best.rms.toFixed(2)}}
+function showShape(){const f=shapeInfo,e=$('shape');if(!f)return;
+ const nm={circle:'Circular',rectangle:f.aspect<1.12?'Square':'Rectangular',round:'Rounded or oval',irregular:'Irregular'}[f.shape];
+ let t=f.shape==='unknown'?'Shape: '+f.why:'Shape: '+nm+', about '+f.desc+', '+f.offcentre+' mm off-centre';
+ const bad=f.offcentre>3;if(bad)t+='. Centre the object on the turntable for best results.';
+ e.textContent=t;e.style.color=bad?'var(--busy)':'';toast(t);log('SHAPE',JSON.stringify(f))}
+setInterval(()=>{if(shapeDone||!/scan/.test(prev)||P.length<300)return;
+ bounds();const lim=bb.z0+2.5;if(bb.z1<lim)return;
+ const pts=[];for(let i=0;i<P.length;i+=3)if(P[i+2]<=lim)pts.push([P[i],P[i+1]]);
+ shapeDone=true;shapeInfo=classifyShape(pts);showShape()},1000);
+
+/* ---------- Sensor Calibration Wizard (Clean Table) ---------- */
+let WZ=[50,80,110,140].map(t=>({t,m:null,sp:0}));
+const wzErr=e=>({409:'Stop the scan first.',503:'No valid reading. Check card distance (30–250 mm).',404:'sensor_api.py is not installed yet.',422:'The scanner rejected those numbers.'}[e.message]||e.message);
+function wzDraw(){
+ const box=$('wz');box.innerHTML='';
+ WZ.forEach((r,i)=>{
+  const tr=document.createElement('tr');
+  const diff=r.m==null?'–':((r.t-r.m>=0?'+':'')+(r.t-r.m).toFixed(1)+' mm');
+  const meas=r.m==null?'<span class="note">unmeasured</span>':`${r.m.toFixed(1)} <small class="note">±${r.sp.toFixed(1)}</small>`;
+  tr.innerHTML=`
+   <td><input type="number" data-i="${i}" value="${r.t}" min="20" max="300" step="1" style="width:62px"></td>
+   <td>${meas}</td>
+   <td class="exp">${diff}</td>
+   <td class="act"><div class="tbl-actions"></div></td>`;
+  const actBox=tr.querySelector('.tbl-actions');
+  const b=document.createElement('button');b.textContent=r.m==null?'Read':'Retry';b.onclick=()=>wzRead(i);actBox.append(b);
+  const x=document.createElement('button');x.textContent='×';x.title='Remove row';x.onclick=()=>{WZ.splice(i,1);wzDraw()};actBox.append(x);
+  box.append(tr);
+ });
+ box.querySelectorAll('input[data-i]').forEach(inp=>inp.onchange=e=>{const r=WZ[+e.target.dataset.i];r.t=+e.target.value;r.m=null;wzDraw()});
+}
+async function wzRead(i){const out=$('wzres');out.textContent='Reading, hold the card still…';
+ try{const d=await api('/api/sensor/read');WZ[i].m=d.mm;WZ[i].sp=d.max-d.min;wzDraw();$('wzres').textContent=d.max-d.min>3?'Reading varied by '+(d.max-d.min).toFixed(1)+' mm. Hold steadier and retry.':'Measured '+d.mm.toFixed(1)+' mm.'}
+ catch(e){out.textContent='Could not read: '+wzErr(e)}}
+$('wzadd').onclick=()=>{WZ.push({t:Math.min(280,Math.max(...WZ.map(r=>r.t),100)+30),m:null,sp:0});wzDraw()};
+$('wzsave').onclick=async()=>{const out=$('wzres'),rows=WZ.filter(r=>r.m!=null).sort((a,b)=>a.m-b.m);
+ if(rows.length<2){out.textContent='Measure at least two distances first.';return}
+ for(let i=1;i<rows.length;i++)if(rows[i].t<=rows[i-1].t||rows[i].m<=rows[i-1].m){out.textContent='Readings must increase with distance. Check values and retry.';return}
+ try{await api('/api/calibration','POST',{dist_table:rows.map(r=>[+r.m.toFixed(2),r.t])});
+  out.textContent='Saved. Corrections up to '+Math.max(...rows.map(r=>Math.abs(r.t-r.m))).toFixed(1)+' mm active on next scan.';log('CAL','distance table '+JSON.stringify(rows.map(r=>[r.m,r.t])))}
+ catch(e){out.textContent='Could not save: '+wzErr(e)}};
+$('wzclear').onclick=()=>api('/api/calibration','POST',{dist_table:[]}).then(()=>{$('wzres').textContent='Correction removed.'}).catch(e=>{$('wzres').textContent='Could not clear: '+wzErr(e)});
+wzDraw();
+
+/* ---------- 2D Diagnostic Plots ---------- */
+function setPlots(on){opts.plots=on;$('plots').hidden=!on;$('mdPl').classList.toggle('sel',on);if(on)drawPlots();dirty=true}
+$('mdPl').onclick=()=>{stopPlay();setPlots(!opts.plots)};
+let plN=-1;setInterval(()=>{if(opts.plots&&P.length!==plN){plN=P.length;drawPlots()}},1000);
+function drawPlots(){
+ const css=getComputedStyle(document.documentElement),dim=css.getPropertyValue('--dim').trim(),acc=css.getPropertyValue('--acc').trim(),ink=css.getPropertyValue('--ink').trim();
+ const fit=c=>{const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.max(10,r.width*d);c.height=Math.max(10,r.height*d);const g=c.getContext('2d');g.scale(d,d);g.fillStyle='#212922';g.fillRect(0,0,r.width,r.height);g.font='12px sans-serif';return[g,r.width,r.height]};
+ const layers=new Map();for(let i=0;i<P.length;i+=3){const k=Math.round(P[i+2]*2)/2,o=layers.get(k)||[0,0];o[0]+=Math.hypot(P[i],P[i+1]);o[1]++;layers.set(k,o)}
+ {const [g,W,H]=fit($('pc1'));g.fillStyle=ink;g.fillText('Radius at each height',8,16);g.fillStyle=dim;
+  if(layers.size<2){g.fillText('No scan data yet',8,38)}else{
+   const zs=[...layers.keys()].sort((a,b)=>a-b),rs=zs.map(z=>layers.get(z)[0]/layers.get(z)[1]),rmax=Math.max(...rs)*1.15,zmax=zs[zs.length-1]||1,m=34,X=r=>m+(W-m-10)*r/rmax,Y=z=>H-m-(H-m-28)*z/zmax;
+   g.strokeStyle='#38423a';g.lineWidth=1;g.beginPath();
+   for(let r=0;r<=rmax;r+=10){g.moveTo(X(r),Y(0));g.lineTo(X(r),Y(zmax));g.fillText(r,X(r)-6,H-m+14)}
+   for(let z=0;z<=zmax;z+=10){g.moveTo(X(0),Y(z));g.lineTo(X(rmax),Y(z));g.fillText(z,4,Y(z)+4)}g.stroke();
+   g.strokeStyle=acc;g.lineWidth=2;g.beginPath();zs.forEach((z,i)=>i?g.lineTo(X(rs[i]),Y(z)):g.moveTo(X(rs[i]),Y(z)));g.stroke();
+   g.fillStyle=dim;g.fillText('radius from turntable centre, mm',m,H-6);g.save();g.translate(12,H/2+30);g.rotate(-Math.PI/2);g.fillText('height, mm',0,0);g.restore()}}
+ {const [g,W,H]=fit($('pc2'));g.fillStyle=ink;g.fillText('Top view of one ring',8,16);g.fillStyle=dim;
+  if(layers.size<2){g.fillText('No scan data yet',8,38);return}
+  const zs=[...layers.keys()].sort((a,b)=>a-b),zm=zs[zs.length>>1],pts=[];for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+2]-zm)<=.6)pts.push([P[i],P[i+1]]);
+  if(pts.length<10){g.fillText('Not enough points in this layer',8,38);return}
+  const ext=Math.max(...pts.map(([x,y])=>Math.max(Math.abs(x),Math.abs(y))))*1.25,sc=Math.min(W,H-30)/2/ext,cx=W/2,cy=H/2+8;
+  g.strokeStyle='#38423a';g.beginPath();g.moveTo(cx-ext*sc,cy);g.lineTo(cx+ext*sc,cy);g.moveTo(cx,cy-ext*sc);g.lineTo(cx,cy+ext*sc);g.stroke();
+  const f=pts.length>=60&&fitCircle(pts);if(f){g.strokeStyle=dim;g.setLineDash([4,4]);g.beginPath();g.arc(cx+f.cx*sc,cy-f.cy*sc,f.R*sc,0,2*Math.PI);g.stroke();g.setLineDash([])}
+  g.fillStyle=acc;for(const [x,y] of pts)g.fillRect(cx+x*sc-1.5,cy-y*sc-1.5,3,3);
+  const r=pts.map(([x,y])=>Math.hypot(x,y));g.fillStyle=dim;g.fillText('layer '+zm.toFixed(1)+' mm, r='+Math.min(...r).toFixed(1)+'–'+Math.max(...r).toFixed(1)+' mm'+(f?', off-centre '+Math.hypot(f.cx,f.cy).toFixed(1)+' mm':''),8,H-8)}}
+
+/* ---------- Problem Report ---------- */
+let lastN=0,lastChange=Date.now(),stalled=false;
+setInterval(()=>{const n=P.length/3;if(n!==lastN){lastN=n;lastChange=Date.now();stalled=false}
+ else if(/scan/.test(prev)&&Date.now()-lastChange>20000&&!stalled){stalled=true;log('WARN','no new points for 20 s while scanning (still '+n+' points)')}},5000);
+function copyText(t){const ta=$('logtxt');ta.style.display='block';ta.value=t;ta.focus();ta.select();ta.setSelectionRange(0,t.length);let ok=false;
+ try{ok=document.execCommand('copy')}catch{}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t).then(()=>ok=true).catch(()=>{});
+ toast(ok?'Report copied to clipboard.':'Tap the text box, Select all, then Copy')}
+async function buildReport(){
+ const g=async u=>{try{return JSON.stringify(await api(u))}catch(e){return 'unavailable ('+e.message+')'}};
+ const [st,cal,tm]=await Promise.all([g('/api/status'),g('/api/calibration'),g('/api/time')]);
+ let lg='unavailable';
+ try{const d=await api('/api/log?lines=60');lg=Object.entries(d).map(([k,v])=>'--- '+k+' ---\n'+String(v).trim()).join('\n')}catch{}
+ let pc='no points';const n=P.length/3;
+ if(n){bounds();const r=[],bins=new Set(),zl=new Map();
+  for(let i=0;i<P.length;i+=3){r.push(Math.hypot(P[i],P[i+1]));bins.add(Math.floor((Math.atan2(P[i+1],P[i])+Math.PI)/(2*Math.PI)*72)%72);const k=Math.round(P[i+2]*2)/2;zl.set(k,(zl.get(k)||0)+1)}
+  r.sort((a,b)=>a-b);const per=[...zl.values()].sort((a,b)=>a-b);
+  pc=n+' points, '+zl.size+' layers (median '+per[per.length>>1]+' pts/layer), angle coverage '+bins.size+'/72, r min/med/max '+r[0].toFixed(1)+'/'+r[r.length>>1].toFixed(1)+'/'+r[r.length-1].toFixed(1)+' mm'}
+ const note=$('lognote').value.trim();
+ return ['HYPERION 3D PROBLEM REPORT','Created: '+new Date().toString(),'User note: '+(note||'(none)'),'Page: '+location.href,'Browser: '+navigator.userAgent,'Screen: '+innerWidth+'x'+innerHeight,
+  'Viewer: '+dbg.viewer+' | WebSocket: '+dbg.ws+', '+dbg.msgs+' msgs | last /api/points: '+dbg.polled,
+  'Request times (avg/max ms): '+(Object.entries(REQ_STATS).map(([k,o])=>k+' '+Math.round(o.sum/o.n)+'/'+Math.round(o.max)+(o.fail?' ('+o.fail+' failed)':'')).join('; ')||'none'),
+  'Settings: preset '+preset+', height '+$('maxz').value+' mm, readings '+$('avg').value+', centre '+$('cen').value+' mm',
+  'Point cloud: '+pc,'Solid loaded: '+solidLoaded,'Shape probe: '+JSON.stringify(shapeInfo),'Status: '+st,'Calibration: '+cal,'Scanner time: '+tm,'Page errors: '+((window.__errs||[]).join(' | ')||'none'),
+  '','SCANNER:',lg,'','EVENTS:',LOG.slice(-150).join('\n')].join('\n')}
+$('logcopy').onclick=async()=>{const b=$('logcopy');b.textContent='Preparing…';try{copyText(await buildReport())}finally{b.textContent='Copy report'}};
+$('logclear').onclick=()=>{LOG.length=0;try{localStorage.removeItem('hyp_log')}catch{}log('PAGE','log cleared');$('logtxt').style.display='none'};
+$('logcount').textContent=LOG.length+' events recorded';
+
+/* ---------- Circle Fit Auto-Calibration ---------- */
+function fitCircle(pts){
+ let sx=0,sy=0,sxx=0,syy=0,sxy=0,sz=0,sxz=0,syz=0;const n=pts.length;
+ for(const [x,y] of pts){const z=x*x+y*y;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;sz+=z;sxz+=x*z;syz+=y*z}
+ const det=(a,b,c,d,e,f,g,h,i)=>a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+ const A=[sxx,sxy,sx, sxy,syy,sy, sx,sy,n],B=[sxz,syz,sz],D=det(...A);if(Math.abs(D)<1e-9)return null;
+ const col=(k)=>{const M=A.slice();M[k]=B[0];M[k+3]=B[1];M[k+6]=B[2];return det(...M)/D};
+ const a=col(0),b=col(1),c=col(2),cx=a/2,cy=b/2,R=Math.sqrt(Math.max(0,c+cx*cx+cy*cy));
+ let e=0;for(const [x,y] of pts)e+=(Math.hypot(x-cx,y-cy)-R)**2;return{cx,cy,R,rms:Math.sqrt(e/n)}}
+
+$('autocal').onclick=async()=>{const out=$('calres');
+ try{bounds();if(bb.n<100){out.textContent='Scan the cylinder first. At least 100 points are needed.';return}
+  const lo=bb.z0+(bb.z1-bb.z0)*.25,hi=bb.z0+(bb.z1-bb.z0)*.75,pts=[];
+  for(let i=0;i<P.length;i+=3)if(P[i+2]>=lo&&P[i+2]<=hi)pts.push([P[i],P[i+1]]);
+  const f=pts.length>=60&&fitCircle(pts);if(!f){out.textContent='Not enough points in the middle of the object.';return}
+  const Rt=+$('kd').value/2,old=(await api('/api/calibration')).center_mm,neu=Math.round((old+(Rt-f.R))*2)/2,off=Math.hypot(f.cx,f.cy);
+  let msg=`Measured radius ${f.R.toFixed(1)} mm, true ${Rt.toFixed(1)} mm. Off-centre by ${off.toFixed(1)} mm. Roundness error ${f.rms.toFixed(1)} mm (rms).`;
+  if(off>3)msg+=' Move the object closer to the turntable centre and scan again.';
+  else if(f.rms>3)msg+=' Surface is too rough/tilted for reliable calibration.';
+  else if(neu<60||neu>200)msg+=` Suggested centre (${neu} mm) is out of range (60–200 mm).`;
+  else if(Math.abs(neu-old)<.5)msg+=' Centre distance is already accurate.';
+  else if(await ask('Centre distance',`Change centre distance from ${old} mm to ${neu} mm?`,'Change')){await api('/api/calibration','POST',{center_mm:neu});$('cen').value=neu;$('cenv').textContent=neu.toFixed(1)+' mm';msg+=` Set to ${neu} mm.`}
+  log('CAL',msg);out.textContent=msg}catch(e){out.textContent='Calibration failed: '+e.message}};
+
+$('autoturn').onclick=async()=>{const out=$('calres'),btn=$('autoturn');btn.disabled=true;out.textContent='Turning table 1 revolution (~60s). Keep cylinder centred…';
+ try{
+  let r;
+  try{
+   r=await api('/api/autocal','POST',{known_diameter_mm:+$('kd').value});
+  }catch(err){
+   if(err.message==='404'||String(err).includes('404'))r=await api('/api/calibrate','POST',{known_diameter_mm:+$('kd').value});
+   else throw err;
+  }
+  out.textContent=r.summary;log('CAL','turn: '+r.summary);
+  if(r.ok&&Math.abs(r.center_new-r.center_old)>=.5&&await ask('Centre distance','Change centre distance from '+r.center_old+' mm to '+r.center_new+' mm?','Change')){
+   await api('/api/calibration','POST',{center_mm:r.center_new});$('cen').value=r.center_new;$('cenv').textContent=r.center_new.toFixed(1)+' mm';out.textContent=r.summary+' Saved.'}}
+ catch(e){out.textContent='Could not run: '+(({409:'scanner is busy.',404:'autocal_api.py not installed.',422:'enter diameter 10–115 mm.'})[e.message]||e.message)}
+ finally{btn.disabled=false}};
+
+/* ---------- Scanner Clock ---------- */
+let clkSynced=false;
+async function clock(auto){try{const d=await api('/api/time');clkSynced=d.synced;$('clk').textContent='Scanner time: '+new Date(d.epoch*1000).toLocaleString();if(auto&&!d.synced)await setClock(false)}catch{}}
+async function setClock(force){try{const r=await api('/api/time','POST',{epoch_ms:Date.now(),force});
+ if(r.changed)toast('Scanner clock synced');else if(force)toast('Clock was already synced');clock(false)}
+ catch(e){toast('Could not set clock: '+e.message)}}
+$('clkbtn').onclick=async()=>{if(await ask('Set clock','Sync scanner clock to this device ('+new Date().toLocaleString()+')?','Sync clock'))setClock(true)};
+clock(true);setInterval(()=>clock(false),60000);
+
+/* ---------- Saved Scans Library (Rendered in Clean Table) ---------- */
+const fmt=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB';
+async function lib(){
+ try{
+  const d=await api('/api/scans');
+  $('libnote').textContent=`Auto-deletes after ${d.retention_days} days. Free space: ${(d.free_bytes/1e9).toFixed(1)} GB.${clkSynced?'':' (Auto-delete paused until clock is synced)'}`;
+  const box=$('lib');
+  if(!d.scans.length){box.innerHTML='<tr><td colspan="3" class="note">No saved scans yet.</td></tr>';return}
+  box.innerHTML='';
+  d.scans.forEach(s=>{
+   const tr=document.createElement('tr');
+   tr.innerHTML=`
+    <td><b>${s.name}</b><div class="note">${new Date(s.created*1000).toLocaleDateString()} · ${fmt(s.size)}</div></td>
+    <td><span class="exp ${s.days_left<2?'low':''}">${s.days_left<1?'today':s.days_left+'d left'}</span></td>
+    <td class="act"><div class="tbl-actions"></div></td>`;
+   const actBox=tr.querySelector('.tbl-actions');
+   s.formats.forEach(f=>{const a=document.createElement('a');a.className='btn';a.href=`/api/scans/${encodeURIComponent(s.name)}/${f}`;a.textContent=f.toUpperCase();actBox.append(a)});
+   if(s.formats.includes('stl')){const vb=document.createElement('button');vb.textContent='View';vb.onclick=()=>loadSolid(false,`/api/scans/${encodeURIComponent(s.name)}/stl`);actBox.append(vb)}
+   const x=document.createElement('button');x.textContent='×';x.title='Delete scan';x.onclick=async()=>{if(await ask('Delete scan','Delete '+s.name+'? This cannot be undone.','Delete')){await api('/api/scans/'+encodeURIComponent(s.name),'DELETE');lib()}};actBox.append(x);
+   box.append(tr);
+  });
+ }catch{$('lib').innerHTML='<tr><td colspan="3" class="note">Scan library unavailable.</td></tr>'}
+}
+lib();setInterval(lib,30000);
+</script>
+</body>
+</html>
+

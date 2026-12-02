@@ -1,0 +1,32 @@
+# Python & virtual environments
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# OS disk images, backups & temp files
+*.img
+*.img.bak*
+*.img.original
+*.tmp
+*.bak
+
+# Runtime logs & user scan outputs
+scanner_crash.log
+*.log
+scans/*.stl
+scans/*.xyz
+scans/*.ply
+latest.stl
+!server/static/examples/*
+!examples/*
+
+# Superseded local root draft (canonical UI is server/static/index.html)
+new_index.html
+
+# OS & editor clutter
+.DS_Store
+.vscode/
+.idea/

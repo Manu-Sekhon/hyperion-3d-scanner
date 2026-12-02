@@ -1,0 +1,13 @@
+[Unit]
+Description=Hyperion 3D Firstboot Appliance Setup
+Before=scanner.service
+ConditionPathExists=!/opt/scanner_project/.hyperion_provisioned
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/scanner_project/deploy/apply_hyperion_patch.sh
+ExecStartPost=/bin/touch /opt/scanner_project/.hyperion_provisioned
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

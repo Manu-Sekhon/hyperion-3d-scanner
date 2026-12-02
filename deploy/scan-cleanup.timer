@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily scan cleanup
+[Timer]
+OnBootSec=5min
+OnCalendar=daily
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hyperion 3D — 1:1 Hardware Labels & QR Sheet</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body {
+    margin: 0;
+    padding: 15mm;
+    background: #ffffff;
+    color: #000000;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .no-print {
+    background: #1f2822;
+    color: #efe6d5;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 12mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .no-print button {
+    background: #d5bc94;
+    color: #141915;
+    border: 0;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  @media print {
+    body { padding: 0; }
+    .no-print { display: none !important; }
+  }
+
+  .section-title {
+    font-size: 10pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #444;
+    margin: 8mm 0 4mm 0;
+    border-bottom: 0.3mm solid #ccc;
+    padding-bottom: 1.5mm;
+  }
+
+  .sheet-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8mm;
+    align-items: flex-start;
+  }
+
+  /* QR Sticker Container: 20mm x 20mm QR + compact top header */
+  .qr-sticker {
+    border: 0.25mm dashed #555;
+    padding: 1.5mm;
+    background: #fff;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .qr-header {
+    font-size: 7.5pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 1mm;
+    line-height: 1;
+  }
+  .qr-box {
+    width: 20mm;
+    height: 20mm;
+    display: block;
+  }
+  .qr-box svg {
+    width: 20mm;
+    height: 20mm;
+    display: block;
+    shape-rendering: crispEdges;
+  }
+
+  /* Button Labels: 10mm wide x 5mm high (Horizontal) */
+  .btn-h {
+    width: 10mm;
+    height: 5mm;
+    border: 0.25mm solid #000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 6.5pt;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    background: #fff;
+    color: #000;
+  }
+  .btn-h.dark, .btn-v.dark {
+    background: #121714;
+    color: #ffffff;
+    border-color: #000;
+  }
+
+  /* Button Labels: 5mm wide x 10mm high (Vertical) */
+  .btn-v {
+    width: 5mm;
+    height: 10mm;
+    border: 0.25mm solid #000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 6pt;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    background: #fff;
+    color: #000;
+  }
+
+  /* 50mm Scale Check Ruler */
+  .ruler {
+    margin-top: 12mm;
+    width: 50mm;
+    border-top: 0.4mm solid #000;
+    border-left: 0.4mm solid #000;
+    border-right: 0.4mm solid #000;
+    height: 3mm;
+    position: relative;
+    font-size: 7pt;
+    text-align: center;
+    padding-top: 3.5mm;
+  }
+</style>
+</head>
+<body>
+
+<div class="no-print">
+  <div><strong>Print Instructions:</strong> Press <b>Ctrl+P</b>, set <b>Scale = 100% (Default / Actual Size)</b>, Margins = Default, and enable <b>Background Graphics</b>.</div>
+  <button onclick="window.print()">Print Sticker Sheet</button>
+</div>
+
+<div class="section-title">1. QR Code Stickers (20 mm × 20 mm QR Matrix — Duplicates Included)</div>
+<div class="sheet-row">
+  <!-- Set 1 -->
+  <div class="qr-sticker">
+    <div class="qr-header">WI-FI</div>
+    <div class="qr-box" id="qr-wifi-1"></div>
+  </div>
+  <div class="qr-sticker">
+    <div class="qr-header">WEBSITE</div>
+    <div class="qr-box" id="qr-web-1"></div>
+  </div>
+
+  <!-- Set 2 (Spare Backup Copy) -->
+  <div class="qr-sticker">
+    <div class="qr-header">WI-FI</div>
+    <div class="qr-box" id="qr-wifi-2"></div>
+  </div>
+  <div class="qr-sticker">
+    <div class="qr-header">WEBSITE</div>
+    <div class="qr-box" id="qr-web-2"></div>
+  </div>
+</div>
+
+<div class="section-title">2. Button Labels — 10 mm × 5 mm Horizontal (White & Dark Versions)</div>
+<div class="sheet-row" style="gap: 4mm;">
+  <div class="btn-h">HOME</div>
+  <div class="btn-h">MENU</div>
+  <div class="btn-h">EXIT</div>
+
+  <div class="btn-h dark">HOME</div>
+  <div class="btn-h dark">MENU</div>
+  <div class="btn-h dark">EXIT</div>
+
+  <!-- Spare set -->
+  <div class="btn-h">HOME</div>
+  <div class="btn-h">MENU</div>
+  <div class="btn-h">EXIT</div>
+</div>
+
+<div class="section-title">3. Button Labels — 5 mm × 10 mm Vertical (White & Dark Versions)</div>
+<div class="sheet-row" style="gap: 4mm;">
+  <div class="btn-v">HOME</div>
+  <div class="btn-v">MENU</div>
+  <div class="btn-v">EXIT</div>
+
+  <div class="btn-v dark">HOME</div>
+  <div class="btn-v dark">MENU</div>
+  <div class="btn-v dark">EXIT</div>
+
+  <!-- Spare set -->
+  <div class="btn-v">HOME</div>
+  <div class="btn-v">MENU</div>
+  <div class="btn-v">EXIT</div>
+</div>
+
+<div class="ruler">50 mm Scale Verification Line (Measure with ruler after printing)</div>
+
+<!-- Self-contained, zero-dependency ISO 18004 QR Code SVG Generator (Offline Ready) -->
+<script>
+(function() {
+  // Minimal QR Code Model 2 generator (Byte mode, ECC Level L, Versions 1-4)
+  function makeQR(text) {
+    const data = Array.from(new TextEncoder().encode(text));
+    // Version capacities for Byte mode, ECC Level L: V1=17, V2=32, V3=53
+    const VER = data.length <= 17 ? 1 : (data.length <= 32 ? 2 : 3);
+    const TOTAL_CW = [0, 19, 34, 55][VER];
+    const EC_CW    = [0, 7,  10, 15][VER];
+    const SIZE     = 17 + VER * 4;
+
+    // Bit buffer
+    const bits = [];
+    const pushBits = (val, len) => {
+      for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+    };
+    pushBits(0b0100, 4); // Byte mode
+    pushBits(data.length, 8);
+    data.forEach(b => pushBits(b, 8));
+    for (let i = 0; i < 4 && bits.length < TOTAL_CW * 8; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+
+    const codewords = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0;
+      for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      codewords.push(b);
+    }
+    let padIdx = 0;
+    while (codewords.length < TOTAL_CW) {
+      codewords.push(padIdx % 2 === 0 ? 0xEC : 0x11);
+      padIdx++;
+    }
+
+    // GF(256) math for Reed-Solomon
+    const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11D;
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+    let gen = [1];
+    for (let i = 0; i < EC_CW; i++) {
+      const next = new Array(gen.length + 1).fill(0);
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j];
+        next[j + 1] ^= gfMul(gen[j], EXP[i]);
+      }
+      gen = next;
+    }
+
+    const msg = codewords.concat(new Array(EC_CW).fill(0));
+    for (let i = 0; i < codewords.length; i++) {
+      const coef = msg[i];
+      if (coef !== 0) {
+        for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+      }
+    }
+    const allBytes = codewords.concat(msg.slice(codewords.length));
+
+    // Matrix initialization
+    const mat = Array.from({ length: SIZE }, () => new Int8Array(SIZE));
+    const isFunc = Array.from({ length: SIZE }, () => new Uint8Array(SIZE));
+
+    const setFinder = (r, c) => {
+      for (let dy = -1; dy <= 7; dy++) {
+        for (let dx = -1; dx <= 7; dx++) {
+          const y = r + dy, x = c + dx;
+          if (y < 0 || y >= SIZE || x < 0 || x >= SIZE) continue;
+          const on = (dy >= 0 && dy <= 6 && (dx === 0 || dx === 6)) ||
+                     (dx >= 0 && dx <= 6 && (dy === 0 || dy === 6)) ||
+                     (dy >= 2 && dy <= 4 && dx >= 2 && dx <= 4);
+          mat[y][x] = on ? 1 : 0;
+          isFunc[y][x] = 1;
+        }
+      }
+    };
+    setFinder(0, 0);
+    setFinder(0, SIZE - 7);
+    setFinder(SIZE - 7, 0);
+
+    // Alignment pattern for V2/V3
+    if (VER >= 2) {
+      const c = SIZE - 7;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          mat[c + dy][c + dx] = (Math.max(Math.abs(dy), Math.abs(dx)) !== 1) ? 1 : 0;
+          isFunc[c + dy][c + dx] = 1;
+        }
+      }
+    }
+
+    // Timing patterns
+    for (let i = 8; i < SIZE - 8; i++) {
+      mat[6][i] = mat[i][6] = (i % 2 === 0) ? 1 : 0;
+      isFunc[6][i] = isFunc[i][6] = 1;
+    }
+
+    // Reserve format info & dark module
+    for (let i = 0; i < 9; i++) {
+      if (i < 8) {
+        isFunc[8][SIZE - 1 - i] = 1;
+        isFunc[SIZE - 1 - i][8] = 1;
+      }
+      isFunc[8][i] = 1;
+      isFunc[i][8] = 1;
+    }
+    mat[SIZE - 8][8] = 1;
+    isFunc[SIZE - 8][8] = 1;
+
+    // Place data bits
+    const allBits = [];
+    allBytes.forEach(b => {
+      for (let i = 7; i >= 0; i--) allBits.push((b >>> i) & 1);
+    });
+    let bitIdx = 0, up = true;
+    for (let right = SIZE - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < SIZE; v++) {
+        const y = up ? (SIZE - 1 - v) : v;
+        for (let j = 0; j < 2; j++) {
+          const x = right - j;
+          if (!isFunc[y][x]) {
+            const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+            // Mask 0: (y + x) % 2 === 0
+            mat[y][x] = bit ^ (((y + x) % 2 === 0) ? 1 : 0);
+          }
+        }
+      }
+      up = !up;
+    }
+
+    // Format info for ECC Level L (01), Mask 0 (000) -> 0x77C4
+    const fmt = 0x77C4;
+    const fBits = [];
+    for (let i = 0; i < 15; i++) fBits.push((fmt >>> i) & 1);
+    for (let i = 0; i <= 5; i++) mat[8][i] = fBits[i];
+    mat[8][7] = fBits[6];
+    mat[8][8] = fBits[7];
+    mat[7][8] = fBits[8];
+    for (let i = 9; i < 15; i++) mat[14 - i][8] = fBits[i];
+    for (let i = 0; i < 8; i++) mat[8][SIZE - 1 - i] = fBits[i];
+    for (let i = 8; i < 15; i++) mat[SIZE - 15 + i][8] = fBits[i];
+
+    // Render crisp SVG with 2-module quiet zone inside 20mm x 20mm box
+    const Q = 2, total = SIZE + Q * 2;
+    let paths = '';
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (mat[y][x]) paths += `M${x + Q},${y + Q}h1v1h-1z`;
+      }
+    }
+    return `<svg viewBox="0 0 ${total} ${total}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/><path d="${paths}" fill="#000"/></svg>`;
+  }
+
+  const wifiSvg = makeQR("WIFI:T:WPA;S:Hyperion-3D;P:hyperion123;;");
+  const webSvg  = makeQR("http://10.42.0.1");
+
+  document.getElementById("qr-wifi-1").innerHTML = wifiSvg;
+  document.getElementById("qr-wifi-2").innerHTML = wifiSvg;
+  document.getElementById("qr-web-1").innerHTML  = webSvg;
+  document.getElementById("qr-web-2").innerHTML  = webSvg;
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,53 @@
+[project]
+name = "hyperion3d"
+version = "2.0.0"
+description = "Hyperion 3D Cylindrical Laser Scanner Embedded OS & Studio"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi>=0.100.0",
+    "uvicorn>=0.20.0",
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0",
+    "numpy>=1.20.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+exclude = [
+    ".git",
+    "venv",
+    "__pycache__",
+    "*.egg-info",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # Pyflakes (includes F821 undefined names)
+    "B",     # flake8-bugbear
+    "I",     # isort
+]
+ignore = [
+    "B008",  # function call in argument default (standard FastAPI Depends)
+    "B905",  # zip() without strict= parameter (preserves Python <3.10 compatibility)
+    "E501",  # line length handled by formatter
+    "B904",  # raise from err
+]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
+[tool.ruff.lint.per-file-ignores]
+"main.py" = ["E402"]
+"tests/*" = ["E402"]
+"deploy/test_*.py" = ["B007"]
+"shape_mesher.py" = ["E401", "E701", "E702", "E731", "I001"]
+"pipeline/shape_mesher.py" = ["E401", "E701", "E702", "E731", "I001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]

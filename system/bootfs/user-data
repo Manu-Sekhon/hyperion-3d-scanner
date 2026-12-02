@@ -1,0 +1,3 @@
+#cloud-config
+hostname: hyperion3d
+ssh_pwauth: true

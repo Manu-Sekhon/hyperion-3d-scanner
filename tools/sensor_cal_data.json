@@ -1,0 +1,30 @@
+[
+  {
+    "target_mm": 50.0,
+    "raw_median": 67.0
+  },
+  {
+    "target_mm": 100.0,
+    "raw_median": 121.0
+  },
+  {
+    "target_mm": 103.0,
+    "raw_median": 125.0
+  },
+  {
+    "target_mm": 150.0,
+    "raw_median": 173.0
+  },
+  {
+    "target_mm": 168.0,
+    "raw_median": 193.0
+  },
+  {
+    "target_mm": 200.0,
+    "raw_median": 224.0
+  },
+  {
+    "target_mm": 225.0,
+    "raw_median": 252.0
+  }
+]

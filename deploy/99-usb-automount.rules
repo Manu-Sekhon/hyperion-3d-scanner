@@ -1,0 +1,6 @@
+# ==============================================================================
+# Hyperion 3D — Automated USB Storage Mounting Udev Rules
+# ==============================================================================
+# Delegates mount lifecycle entirely to systemd unit without running namespace-violating
+# commands in the private udev sandbox. Teardown on unplug is handled by BindsTo=dev-%i.device.
+KERNEL=="sd[a-z][0-9]", SUBSYSTEM=="block", ACTION=="add", TAG+="systemd", ENV{SYSTEMD_WANTS}="usb-mount@%k.service"

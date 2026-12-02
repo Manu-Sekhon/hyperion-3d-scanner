@@ -1,0 +1,60 @@
+# ==============================================================================
+# Hyperion 3D — Centralized Hardware & System Configuration
+# ==============================================================================
+
+hardware:
+  # Driver selection: "A4988" (1/16 microstepping) or "DRV8825" (1/32 or 1/16 microstepping)
+  stepper_driver_type: "A4988"
+  # Microstepping multiplier:
+  # - A4988:  MS1=H, MS2=H, MS3=H  -> 16 microsteps
+  # - DRV8825: MODE0=H, MODE1=H, MODE2=H -> 32 microsteps
+  # - DRV8825 (1/16 mode): MODE0=L, MODE1=L, MODE2=H -> 16 microsteps
+  microsteps: 16
+  steps_per_rev: 200            # 1.8° NEMA 17 stepper motor
+  lead_screw_pitch_mm: 2.0      # T8 lead screw (2.0 mm vertical travel per revolution)
+  gear_ratio: 1.0               # Direct drive turntable (1:1)
+
+kinematics:
+  # Calibrated horizontal distance (mm) from VL53L0X sensor lens to turntable rotation center
+  center_distance_mm: 168.0
+  turntable_diameter_mm: 120.0
+  min_object_radius_mm: 3.0
+  max_object_radius_mm: 58.0
+  min_z_mm: 0.0
+  max_z_mm: 95.0
+  z_tilt_slope: 0.0             # Rail tilt compensation (mm of distance shift per mm of Z height)
+  min_valid_dist_mm: 20.0
+  max_valid_dist_mm: 230.0
+  offset_mm: 0.0
+  smoothing_enabled: true
+  edge_threshold_mm: 5.0
+  z_smoothing_enabled: false
+  adaptive_z_enabled: true
+  adaptive_z_max_step_mm: 2.0
+  adaptive_z_ladder_mm: [0.5, 1.0, 1.5, 2.0]
+  adaptive_flat_mean_mm: 0.5
+  adaptive_flat_max_mm: 1.5
+  adaptive_flat_rings_required: 3
+  # Pre-scan height probe configuration
+  probe_cutoff_mm: 168.0        # Sensor reading (mm) threshold above which is considered empty air/no object
+  probe_step_mm: 1.0            # Vertical Z increment (mm) per probe sample
+  probe_confirm_count: 3        # Number of consecutive above-cutoff readings required to confirm top of object
+  probe_margin_mm: 2.0          # Extra Z clearance (mm) added above last detected object reading
+  probe_timeout_s: 60.0         # Maximum safety timeout (seconds) for height probe phase
+
+network:
+  host: "0.0.0.0"
+  port: 80
+  hotspot_subnet: "10.42.0.1/24"
+  hotspot_ip: "10.42.0.1"
+  hotspot_ssid: "Hyperion-3D"
+
+storage:
+  scans_dir: "/var/lib/hyperion/scans"
+  retention_days: 10
+  retention_max_scans: 30
+  disk_min_free_pct: 15.0
+
+auth:
+  api_token: ""                 # Set non-empty string to enforce X-API-Token
+  pin: ""                       # Set non-empty string to enforce X-Hyperion-PIN

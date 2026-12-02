@@ -1,0 +1,20 @@
+{
+  "center_mm": 168.0,
+  "min_mm": 20.0,
+  "max_mm": 230.0,
+  "max_spread_mm": 25.0,
+  "z_tilt_slope": 0.0,
+  "dist_table": [],
+  "gain": 0.9529,
+  "offset_mm": -14.945,
+  "enabled": true,
+  "use_dist_table": false,
+  "center_calibrated_with": {
+    "gain": 0.9529,
+    "offset_mm": -14.945
+  },
+  "center_valid": true,
+  "turntable_diameter_mm": 120.0,
+  "max_object_radius_mm": 58.0,
+  "min_object_radius_mm": 3.0
+}

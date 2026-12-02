@@ -1,0 +1,9 @@
+[Unit]
+Description=Hyperion 3D Automated Scan Retention Cleanup
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=hyperion
+Group=hyperion
+ExecStart=/opt/hyperion/venv/bin/python3 /opt/hyperion/deploy/cleanup_scans.py
