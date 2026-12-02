@@ -19,6 +19,14 @@ graph TD
 
 ---
 
+## Real-World Scan Showcase
+
+| Physical Object | Reconstructed Watertight 3D STL Mesh |
+| :---: | :---: |
+| <img src="docs/images/scan_apple_real.jpg" alt="Physical yellow apple" width="320"> | <img src="docs/images/scan_apple_3d_mesh.jpg" alt="Reconstructed 3D STL mesh of apple" width="320"> |
+
+---
+
 ## Hardware & Wiring Diagram
 
 | Component | Specification | Interface / BCM GPIO |
